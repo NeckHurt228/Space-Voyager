@@ -191,9 +191,16 @@ def tracked_positions(plan: dict, c: dict, S: int, TS: int, SS: int) -> list[tup
     tr = _TRACK_CACHE[fp]
     fr, fps, obj = tr["frames"], tr["fps"], tk["obj"]
     # forward/back fill frames where the object is lost (e.g. buried under a canopy)
-    boxes, last = [], None
+    # a sudden area jump (> max_jump x vs the last good frame) means the tracker swapped objects
+    # (common when things overlap): treat it as lost from there and hold the last good box
+    # ... or a centre that moves more than max_shift (fraction of the frame) in one frame
+    boxes, last, prev = [], None, None
+    mj, ms = tk.get("max_jump", 4.0), tk.get("max_shift", 0.15)
     for f in fr:
-        last = f["objs"].get(obj, {}).get("bbox", last)
+        o = f["objs"].get(obj)
+        if o and (prev is None or (1 / mj <= o["area"] / max(prev["area"], 1e-9) <= mj
+                                   and abs(o["cx"] - prev["cx"]) <= ms and abs(o["cy"] - prev["cy"]) <= ms)):
+            last, prev = o["bbox"], o
         boxes.append(last)
     first = next((b for b in boxes if b), None)
     if first is None:

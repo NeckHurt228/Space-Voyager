@@ -15,6 +15,10 @@ track_objects.py - segment + track objects through a clip (SAM 2), then bake mas
                    {"obj": "jumper", "start": 5.0, "end": 6.0, "style": "spotlight", "dim": 0.45}]
          Times are SOURCE seconds. Effects fade in/out over "fade" seconds (default 0.15).
 
+SAM 2 can swap identities when objects overlap or merge: check tracks.json for a frame where an object's centre
+jumps (> ~0.15) or its area changes > ~3x, and end mask effects before it. render_edit.py's tracked captions
+detect this automatically and hold the last good position.
+
 Then reference tracks.json from a render_edit.py caption ("track": {...}) so the text box follows the object.
 """
 from __future__ import annotations
