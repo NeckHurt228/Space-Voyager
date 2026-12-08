@@ -80,11 +80,124 @@ def _ass_header(styles: list[str]) -> list[str]:
             "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
 
 
+# --------------------------------------------------------------------------
+# Channel presets (style.preset). Measured from the channels' own Short covers (720x1280,
+# scaled to 1080x1920) in Dec 2026; see .claude/skills/channel-replica/channels.md.
+# Sizes are ASS font sizes on the 1080-wide canvas, calibrated so rendered text widths match.
+# --------------------------------------------------------------------------
+PRESETS = {
+    # UrgentPOVs: thin Open Sans, semi-transparent boxes, coloured tag on its own box,
+    # actions in italics, small yellow italic "(reaction)" line under the box. Mostly full-frame.
+    "urgentpovs": {
+        "font": "OpenSansR", "font_italic": "OpenSansI", "font_tag": "OpenSansR", "font_sub": "OpenSansI",
+        "size": 81, "tag_size": 47, "sub_size": 40,
+        "box": "&H50000000", "pad": 10, "pad_y": 0, "tag_pad": 6, "tag_pad_y": 0, "sub_pad": 6,
+        "italic_actions": True, "caption_y": 950, "sub_color": "#E3E36B",
+        "band_aspect": None, "grade": None, "default_tag_color": "#C98BF7",
+    },
+    # In Action Crime: Arial-like (Liberation Sans), solid black boxes, lowercase role tag in
+    # lime/cyan/red, actions upright with asterisks, yellow "*state*" line under, square centre band.
+    "inactioncrime": {
+        "font": "Liberation Sans", "font_italic": "Liberation Sans", "font_tag": "Liberation Sans",
+        "font_sub": "Liberation Sans",
+        "size": 79, "tag_size": 52, "sub_size": 46,
+        "box": "&H00000000", "pad": 10, "pad_y": 0, "tag_pad": 6, "tag_pad_y": 0, "sub_pad": 6,
+        "italic_actions": False, "caption_y": 1120, "sub_color": "#FFE14D",
+        "band_aspect": 1.03, "grade": None, "default_tag_color": "#5CE02A",
+    },
+    # War Hub: two-line bold title header (white / orange-red) above the band, Montserrat captions
+    # on solid black boxes, pale tag, handle watermark top-right, over-sharpened contrasty grade.
+    "warhub": {
+        "font": "MontserratSB", "font_italic": "MontserratSB", "font_tag": "MontserratSB",
+        "font_sub": "MontserratSB",
+        "size": 84, "tag_size": 56, "sub_size": 48,
+        "box": "&H08000000", "pad": 12, "pad_y": 2, "tag_pad": 7, "tag_pad_y": 0, "sub_pad": 6,
+        "italic_actions": False, "caption_y": 945, "sub_color": "#FFFFFF",
+        "band_aspect": 0.96, "grade": "sharp", "default_tag_color": "#DBFDD5",
+        "title_font": "MontserratXB", "title_size": 99, "title_y": [295, 362],
+        "title_colors": ["#FFFFFF", "#F44B2F"],
+    },
+}
+
+
+def hexass(c: str, default: str = "&HFFFFFF&") -> str:
+    """'#RRGGBB' -> ASS '&HBBGGRR&'; ASS strings pass through."""
+    if not c:
+        return default
+    if c.startswith("&H"):
+        return c if c.endswith("&") else c + "&"
+    c = c.lstrip("#")
+    return f"&H{c[4:6]}{c[2:4]}{c[0:2]}&".upper()
+
+
+def build_ass_preset(plan: dict, path: Path, p: dict) -> None:
+    """Subtitle-style captions used by UrgentPOVs / In Action Crime / War Hub.
+
+    caption: {"start","end","text", "tag": "Soldier #2:", "tag_color": "#C98BF7",
+              "sub": "(Won't stop)", "sub_color": "#E3E36B", "x": 540, "y": 950, "italic": bool}
+    plan["title"]: ["LINE ONE", "LINE TWO"]  (War Hub header, shown the whole video)
+    plan["watermark"]: "@handle"  (top-right on War Hub, bottom-centre otherwise)
+    """
+    st = {**p, **{k: v for k, v in plan.get("style", {}).items() if k != "preset"}}
+    S, TS, SS = st["size"], st["tag_size"], st["sub_size"]
+    pad, pad_y, tpad, tpad_y, spad = st["pad"], st["pad_y"], st["tag_pad"], st["tag_pad_y"], st["sub_pad"]
+    box = st["box"]
+    styles = [
+        f"Style: Box,{st['font']},{S},&H00FFFFFF,&H00FFFFFF,{box},{box},0,0,0,0,100,100,0,0,3,{pad},0,8,20,20,0,1",
+        f"Style: BoxI,{st['font_italic']},{S},&H00FFFFFF,&H00FFFFFF,{box},{box},0,{-1 if st['font_italic'] == st['font'] else 0},0,0,100,100,0,0,3,{pad},0,8,20,20,0,1",
+        f"Style: Tag,{st['font_tag']},{TS},&H00FFFFFF,&H00FFFFFF,{box},{box},0,0,0,0,100,100,0,0,3,{tpad},0,2,20,20,0,1",
+        f"Style: Sub,{st['font_sub']},{SS},&H00FFFFFF,&H00FFFFFF,{box},{box},0,0,0,0,100,100,0,0,3,{spad},0,8,20,20,0,1",
+        f"Style: Title,{st.get('title_font', 'MontserratXB')},{st.get('title_size', 77)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,0,4,5,20,20,0,1",
+        f"Style: Mark,MontserratB,{st.get('watermark_size', 40)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,0,2,5,20,20,0,1",
+    ]
+    lines = _ass_header(styles)
+
+    def ev(layer, a, b, style, text):
+        lines.append(f"Dialogue: {layer},{ass_time(a)},{ass_time(b)},{style},,0,0,0,,{text}")
+
+    for c in plan.get("captions", []):
+        a, b = c["start"], c["end"]
+        x, y = c.get("x", 540), c.get("y", st["caption_y"])
+        raw = c["text"]
+        n_lines = raw.count("\n") + 1
+        text = raw.replace("\n", r"\N")
+        is_action = raw.strip().startswith("*")
+        ital = c.get("italic", st["italic_actions"] and is_action)
+        colr = rf"\c{hexass(c['color'])}" if c.get("color") else ""
+        fs = rf"\fs{c['size']}" if c.get("size") else ""
+        size = c.get("size", S)
+        ev(2, a, b, "BoxI" if ital else "Box",
+           rf"{{\pos({x},{y})\xbord{pad}\ybord{pad_y}{fs}{colr}}}{text}")
+        if c.get("tag"):
+            ev(3, a, b, "Tag", rf"{{\pos({x},{y - pad_y - tpad_y})\xbord{tpad}\ybord{tpad_y}"
+                              rf"\c{hexass(c.get('tag_color', st['default_tag_color']))}}}{c['tag']}")
+        if c.get("sub"):
+            sy = y + int(size * 1.0 * n_lines) + pad_y + tpad_y
+            ev(3, a, b, "Sub", rf"{{\pos({x},{sy})\xbord{spad}\ybord0"
+                              rf"\c{hexass(c.get('sub_color', st['sub_color']))}}}{c['sub']}")
+
+    title = plan.get("title")
+    if title:
+        cols = st.get("title_colors", ["#FFFFFF", "#F44B2F"])
+        for i, t in enumerate(title[:2]):
+            ty = st.get("title_y", [295, 362])[i]
+            ev(4, 0, plan["_duration"], "Title",
+               rf"{{\pos(540,{ty})\c{hexass(cols[i])}\shad3\4a&H40&\blur1}}{t.upper()}")
+    if plan.get("watermark"):
+        wx, wy = (st.get("watermark_pos") or ([955, 520] if st.get("title_y") else [540, 1785]))
+        ev(1, 0, plan["_duration"], "Mark", rf"{{\pos({wx},{wy})\alpha&H70&}}{plan['watermark']}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def build_ass(plan: dict, path: Path) -> None:
     """ArmoredPOVs-style captions: Montserrat ExtraBold on a solid black box, the ROLE: tag as
     coloured text on its own black box sitting on top, punchlines in red italic with white
     asterisks, optional small watermark at the bottom centre."""
     st = plan.get("style", {})
+    if st.get("preset"):
+        if st["preset"] not in PRESETS:
+            die(f"unknown style.preset {st['preset']!r}; choose from {', '.join(PRESETS)}")
+        return build_ass_preset(plan, path, PRESETS[st["preset"]])
     # sizes calibrated against ArmoredPOVs frames (rendered side by side at the same scale)
     size = st.get("size", 88)              # main caption font size (1080-wide canvas)
     tag_size = st.get("tag_size", 50)
@@ -253,11 +366,15 @@ def render(plan_path: Path) -> Path:
 
     # ---- video: 9:16 with blurred fill, 2x for smooth zoom, zoom/shake, B&W, captions
     f.append(f"[vc]fps={fps},split[vbg][vfg]")
-    band = plan.get("style", {}).get("band_aspect")  # e.g. 0.74 = width/height of the sharp centre band
+    pst = PRESETS.get(plan.get("style", {}).get("preset", ""), {})
+    sty = {**{k: pst[k] for k in ("band_aspect", "grade") if k in pst}, **plan.get("style", {})}
+    band = sty.get("band_aspect")  # e.g. 0.74 = width/height of the sharp centre band
     f.append(f"[vbg]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
              f"boxblur=22:3,eq=brightness=-0.03:saturation=0.9[bg]")
-    # style.grade: lift dark, muddy footage (brighter, more contrast, a touch of sharpening)
-    grade = ",eq=brightness=0.06:contrast=1.18:saturation=1.12:gamma=1.08,unsharp=5:5:0.9" if plan.get("style", {}).get("grade") else ""
+    # style.grade: true = lift dark, muddy footage; "sharp" = War Hub's over-sharpened, contrasty look
+    grade = {"sharp": ",eq=contrast=1.14:saturation=1.22:brightness=0.01,unsharp=7:7:1.6,vignette=PI/5"}.get(
+        sty.get("grade"), ",eq=brightness=0.06:contrast=1.18:saturation=1.12:gamma=1.08,unsharp=5:5:0.9"
+        if sty.get("grade") else "")
     if band:
         f.append(f"[vfg]crop='min(iw,ih*{band})':'min(ih,iw/{band})'{grade},scale={W}:-2[fg]")
     else:

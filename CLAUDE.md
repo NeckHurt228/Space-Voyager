@@ -8,6 +8,9 @@ This repo is an editing assistant for military / airsoft POV clip Shorts.
   and always look at the contact sheets it writes before judging content.
 - Always transcribe the audio too: `python3 tools/transcribe.py <clip> --out reports`
   (first run: `bash tools/setup_asr.sh`). The joke is often spoken.
+- When the user wants a clip to look like **UrgentPOVs, In Action Crime or War Hub**, use the `channel-replica` skill
+  (`.claude/skills/channel-replica/`): measured presets in `tools/render_edit.py` (`"style": {"preset": "urgentpovs"}`).
+  UrgentPOVs-size captions (~81px Open Sans, ~50% width, 69% box) are a valid alternative to the ArmoredPOVs 50–70% width rule.
 - Results tracking lives in `reports/history.csv`. Keep it up to date when the user reports views.
 - **Brutal honesty, always.** The user's words: "If it's ass it's ass, don't lie." Give the real verdict on
   every clip, edit, title and idea, including their own requests, first and without cushioning. See
