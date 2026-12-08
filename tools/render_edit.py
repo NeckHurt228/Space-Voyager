@@ -57,6 +57,7 @@ def probe(path: Path) -> dict:
     v = next(s for s in out["streams"] if s["codec_type"] == "video")
     num, den = v.get("avg_frame_rate", "30/1").split("/")
     return {"fps": round(float(num) / float(den), 3) if float(den) else 30.0,
+            "w": int(v["width"]), "h": int(v["height"]),
             "has_audio": any(s["codec_type"] == "audio" for s in out["streams"])}
 
 
@@ -131,6 +132,109 @@ def hexass(c: str, default: str = "&HFFFFFF&") -> str:
     return f"&H{c[4:6]}{c[2:4]}{c[0:2]}&".upper()
 
 
+# --------------------------------------------------------------------------
+# Tracked captions: a box that follows an object tracked by tools/track_objects.py
+# --------------------------------------------------------------------------
+def _zoom_at(plan: dict, t: float) -> float:
+    for z in plan.get("zooms", []):
+        a, b = z["start"], z["end"]
+        if a <= t <= b:
+            z0, z1 = z.get("from", z.get("scale", 1)), z.get("to", z.get("scale", 1))
+            return z0 + (z1 - z0) * (t - a) / max(b - a, 1e-3)
+    return 1.0
+
+
+def _edit_to_source(plan: dict, t: float) -> float:
+    acc = 0.0
+    for s in plan["segments"]:
+        sp = float(s.get("speed", 1.0))
+        d = (s["out"] - s["in"]) / sp
+        if t <= acc + d:
+            return s["in"] + (t - acc) * sp
+        acc += d
+    return plan["segments"][-1]["out"]
+
+
+def src_to_canvas(plan: dict, nx: float, ny: float, t: float) -> tuple[float, float]:
+    """Normalised source coords -> 1080x1920 canvas coords at edited time t (band/fit + zoom)."""
+    sw, sh = plan["_src_wh"]
+    pst = PRESETS.get(plan.get("style", {}).get("preset", ""), {})
+    band = plan.get("style", {}).get("band_aspect", pst.get("band_aspect"))
+    if band:
+        cw, ch = min(sw, sh * band), min(sh, sw / band)
+        px, py = (nx * sw - (sw - cw) / 2) / cw, (ny * sh - (sh - ch) / 2) / ch
+        w, h = W, W * ch / cw
+    else:
+        sc = min(W / sw, H / sh)
+        w, h = sw * sc, sh * sc
+        px, py = nx, ny
+    X, Y = (W - w) / 2 + px * w, (H - h) / 2 + py * h
+    z = _zoom_at(plan, t)
+    cx, cy = plan.get("style", {}).get("zoom_center", [0.5, 0.5])
+    x0 = max(0.0, min(W - W / z, W * cx - W / z / 2))
+    y0 = max(0.0, min(H - H / z, H * cy - H / z / 2))
+    return (X - x0) * z, (Y - y0) * z
+
+
+_TRACK_CACHE: dict = {}
+
+
+def tracked_positions(plan: dict, c: dict, S: int, TS: int, SS: int) -> list[tuple[float, int, int]]:
+    """caption["track"] = {"file": "reports/x/tracks/tracks.json", "obj": "jumper",
+    "anchor": "above" | "below" | "center", "gap": 24, "dx": 0, "dy": 0, "smooth": 7, "step": 2}
+    Returns [(edited_t, x, y_top_of_main_box), ...] sampled every `step` source frames."""
+    tk = c["track"]
+    fp = Path(tk["file"])
+    fp = fp if fp.is_absolute() else ROOT / fp
+    if fp not in _TRACK_CACHE:
+        _TRACK_CACHE[fp] = json.loads(fp.read_text())
+    tr = _TRACK_CACHE[fp]
+    fr, fps, obj = tr["frames"], tr["fps"], tk["obj"]
+    # forward/back fill frames where the object is lost (e.g. buried under a canopy)
+    boxes, last = [], None
+    for f in fr:
+        last = f["objs"].get(obj, {}).get("bbox", last)
+        boxes.append(last)
+    first = next((b for b in boxes if b), None)
+    if first is None:
+        die(f"track: object {obj!r} never found in {fp}")
+    boxes = [b or first for b in boxes]
+    n_lines = c["text"].count("\n") + 1
+    box_h = S * n_lines
+    tw = max(len(l) for l in c["text"].split("\n")) * S * 0.47 + 40
+    anchor, gap = tk.get("anchor", "above"), tk.get("gap", 24)
+    step = 1.0 / fps * tk.get("step", 2)
+    pts, t = [], c["start"]
+    while True:
+        ts = _edit_to_source(plan, t)
+        i = min(len(boxes) - 1, max(0, int(round((ts - tr["start"]) * fps))))
+        x1, y1, x2, y2 = boxes[i]
+        ax, ay = src_to_canvas(plan, x1, y1, t)
+        bx, by = src_to_canvas(plan, x2, y2, t)
+        x = (ax + bx) / 2
+        if anchor == "above":
+            y = ay - gap - box_h
+        elif anchor == "below":
+            y = by + gap + TS
+        else:
+            y = (ay + by) / 2 - box_h / 2
+        pts.append([t, x + tk.get("dx", 0), y + tk.get("dy", 0)])
+        if t >= c["end"] - 1e-6:
+            break
+        t = min(c["end"], t + step)
+    k = tk.get("smooth", 7) // 2
+    sm = []
+    for j, (t, _, _) in enumerate(pts):
+        win = pts[max(0, j - k): j + k + 1]
+        x = sum(p[1] for p in win) / len(win)
+        y = sum(p[2] for p in win) / len(win)
+        x = min(max(x, tw / 2 + 20), W - tw / 2 - 20)
+        y = min(max(y, TS + 30), H * 0.85 - box_h - (SS + 10 if c.get("sub") else 0))
+        sm.append((t, int(round(x)), int(round(y))))
+    return sm
+
+
+
 def build_ass_preset(plan: dict, path: Path, p: dict) -> None:
     """Subtitle-style captions used by UrgentPOVs / In Action Crime / War Hub.
 
@@ -156,9 +260,12 @@ def build_ass_preset(plan: dict, path: Path, p: dict) -> None:
     def ev(layer, a, b, style, text):
         lines.append(f"Dialogue: {layer},{ass_time(a)},{ass_time(b)},{style},,0,0,0,,{text}")
 
-    for c in plan.get("captions", []):
-        a, b = c["start"], c["end"]
-        x, y = c.get("x", 540), c.get("y", st["caption_y"])
+    def pos(x, y, mv, dx=0, dy=0):
+        if mv is None:
+            return rf"\pos({x + dx},{y + dy})"
+        return rf"\move({x + dx},{y + dy},{mv[0] + dx},{mv[1] + dy})"
+
+    def draw(c, a, b, x, y, mv=None):
         raw = c["text"]
         n_lines = raw.count("\n") + 1
         text = raw.replace("\n", r"\N")
@@ -168,14 +275,23 @@ def build_ass_preset(plan: dict, path: Path, p: dict) -> None:
         fs = rf"\fs{c['size']}" if c.get("size") else ""
         size = c.get("size", S)
         ev(2, a, b, "BoxI" if ital else "Box",
-           rf"{{\pos({x},{y})\xbord{pad}\ybord{pad_y}{fs}{colr}}}{text}")
+           rf"{{{pos(x, y, mv)}\xbord{pad}\ybord{pad_y}{fs}{colr}}}{text}")
         if c.get("tag"):
-            ev(3, a, b, "Tag", rf"{{\pos({x},{y - pad_y - tpad_y})\xbord{tpad}\ybord{tpad_y}"
+            ev(3, a, b, "Tag", rf"{{{pos(x, y, mv, dy=-pad_y - tpad_y)}\xbord{tpad}\ybord{tpad_y}"
                               rf"\c{hexass(c.get('tag_color', st['default_tag_color']))}}}{c['tag']}")
         if c.get("sub"):
-            sy = y + int(size * 1.0 * n_lines) + pad_y + tpad_y
-            ev(3, a, b, "Sub", rf"{{\pos({x},{sy})\xbord{spad}\ybord0"
+            sdy = int(size * 1.0 * n_lines) + pad_y + tpad_y
+            ev(3, a, b, "Sub", rf"{{{pos(x, y, mv, dy=sdy)}\xbord{spad}\ybord0"
                               rf"\c{hexass(c.get('sub_color', st['sub_color']))}}}{c['sub']}")
+
+    for c in plan.get("captions", []):
+        a, b = c["start"], c["end"]
+        if c.get("track"):
+            path_pts = tracked_positions(plan, c, S, TS, SS)
+            for (t0, x0, y0), (t1, x1, y1) in zip(path_pts, path_pts[1:]):
+                draw(c, t0, t1, x0, y0, (x1, y1))
+            continue
+        draw(c, a, b, c.get("x", 540), c.get("y", st["caption_y"]))
 
     title = plan.get("title")
     if title:
@@ -327,6 +443,7 @@ def render(plan_path: Path) -> Path:
     # a segment may carry "speed" (0.5 = half-speed slow motion; audio is pitch-kept with atempo)
     dur = sum((s["out"] - s["in"]) / s.get("speed", 1.0) for s in segs)
     plan["_duration"] = dur
+    plan["_src_wh"] = (info["w"], info["h"])
 
     ass = base / "_captions.ass"
     build_ass(plan, ass)
