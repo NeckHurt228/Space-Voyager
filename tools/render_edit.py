@@ -17,6 +17,7 @@ What it does (all driven by the plan):
   * synthesized SFX (bass "boom") at given times
   * loudness normalised to -14 LUFS (two-pass)
   * optional voiceover: runs tools/vo_mix.py with the plan's "vo_plan" afterwards
+  * "fps": output frame rate (e.g. 60), "scale": 2 for a 2160x3840 (4K) export
 
 All times in "zooms", "bw", "shake", "captions", "header", "sfx" are EDITED-video seconds.
 "segments" and "bleeps" are SOURCE seconds.
@@ -384,7 +385,10 @@ def render(plan_path: Path) -> Path:
     sx, sy = shake_expr(plan.get("shake", []), "x"), shake_expr(plan.get("shake", []), "y")
     # zoom centre (fractions of the frame), e.g. style.zoom_center [0.62, 0.45] to follow a subject off-centre
     cx, cy = plan.get("style", {}).get("zoom_center", [0.5, 0.5])
-    f.append(f"[v916]zoompan=z='{z}':d=1:s={W}x{H}:fps={fps}:"
+    # plan "scale": output multiplier (2 = 2160x3840 "4K"). The frame is already 2x here, so 4K costs no extra
+    # upscale, and libass draws captions natively at 4K (the ASS keeps 1080x1920 coordinates via PlayRes).
+    k = int(plan.get("scale", 1))
+    f.append(f"[v916]zoompan=z='{z}':d=1:s={W * k}x{H * k}:fps={fps}:"
              f"x='max(0,min(iw-iw/zoom,iw*{cx}-(iw/zoom/2)+{sx}))':"
              f"y='max(0,min(ih-ih/zoom,ih*{cy}-(ih/zoom/2)+{sy}))'[vz]")
     bw = "+".join(f"between(t,{b['start']},{b['end']})" for b in plan.get("bw", [])) or "0"
