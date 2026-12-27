@@ -129,3 +129,19 @@ dialogue, then `*TRYING NOT TO LAUGH*` → `*BREAKS CHARACTER*` → `*VICTORY WA
 | Payoff | `*SPEEDRUN UNLOCKED..*` | `CAMERAMAN: BRO WAIT-` (red) |
 | Reaction | `SOLDIER: *DOESN'T STOP*` | `SOLDIER: *DOESN'T WAIT*` |
 | End | `*NEW PR..*` | `*BACK IS COOKED..*` |
+
+## 5. UrgentPOVs text boxes (read from 6 of their Short covers, Dec 2026)
+UrgentPOVs (131K subs, ~4M avg views) uses a different look from ArmoredPOVs. When the user asks for "UrgentPOVs style":
+- **Two-line box:** a small coloured **role tag in Title Case with a colon** (`Drill Instructor:`, `Commander:`,
+  `Paratrooper:`, `Soldier #2:`, `Random Soldier:`, `Instructor:`, `Narrator:`), above white main text on a
+  **semi-transparent black box**. Placed mid-frame, near the speaker's chest.
+- **Main text is sentence case, not ALL CAPS:** `Sally sells seashells-`, `I don't know what I'm doing`, `Let's go! x2`.
+  CAPS only when someone yells (`PHOTOSYNTHESIS! x4`).
+- **Actions/thoughts:** italic, sentence case, asterisks, two dots: `*Trying to not laugh..*`.
+- **Yellow small italic side note in parentheses** under the main line: `(Won't stop)`, `(Really mad)`. This is their
+  signature attitude slot. Use it for the joke instead of a red punchline.
+- Counters `x2`/`x4`, cut-off dash `-`, numbered roles (`Soldier #2:`), `Random Soldier:` for the funny guy.
+- Tag colours seen: green (main speaker), teal (`Random Soldier:`), purple (`Soldier #2:`), blue (`Instructor:`), red (`Narrator:`).
+- VO is captioned the same way, in 2–3 word chunks, with the red `Narrator:` tag.
+- Their VO (from the "Tank Commander" transcript): one flat third-person setup line at the start
+  ("This tank commander thought his loader was ready for live rounds."), original audio, then sometimes a 4-word closer.
