@@ -1,0 +1,147 @@
+"""human.py: a real, dressed, rigged person for Blender from CC0 MakeHuman data: skeleton, 52 face controls, eyes, teeth, hair, clothes.
+Character space: he faces -Y, his left is +X, Z up, feet on 0.  Poses are plain dictionaries (see REST), blended with springy follow-through."""
+import os, math, numpy as np, bpy, mh
+from mathutils import Matrix, Vector
+TX = os.path.join(mh.A, "textures")
+KEEP = ["root", "pelvis.L", "pelvis.R", "spine05", "spine04", "spine03", "spine02", "spine01", "neck01", "neck02", "neck03", "head", "eye.L", "eye.R"] + [f"{b}.{s}" for s in "LR" for b in ["clavicle", "shoulder01", "upperarm01", "upperarm02", "lowerarm01", "lowerarm02", "wrist"] + [f"finger{i}-{j}" for i in range(1, 6) for j in (1, 2, 3)] + ["upperleg01", "upperleg02", "lowerleg01", "lowerleg02", "foot"]]
+FACE = sorted(f[:-7] for f in os.listdir(mh.FU) if f.endswith(".target"))
+nrm = lambda v: v / max(1e-9, float(np.linalg.norm(v)))
+def rot(ax, deg):
+    ax = nrm(np.asarray(ax, float)); t = math.radians(deg); c, s = math.cos(t), math.sin(t); x, y, z = ax; K = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]); return np.eye(3) + s * K + (1 - c) * K @ K
+def frame(a, b):
+    """a turned frame: first axis a, second as close to b as possible"""
+    a = nrm(a); b = nrm(b - a * float(a @ b)); return np.stack([a, b, np.cross(a, b)], 1)
+def eul(p, r, y): return rot((0, 0, 1), y) @ rot((0, 1, 0), r) @ rot((1, 0, 0), p)      # pitch forward +, roll towards his left +, yaw towards his left +
+def partrot(R, k):
+    """the same turn, only k of it"""
+    c = np.clip((np.trace(R) - 1) / 2, -1, 1); t = math.acos(c)
+    if t < 1e-5: return np.eye(3)
+    return rot((R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]), math.degrees(t) * k)
+# ---------------------------------------------------------------- pose language
+# hands: position from the shoulder in arm lengths (out, front, up); pole = where the elbow points; f = finger direction; m = where the palm faces
+REST = dict(hip=(0, 0, 0), hipr=(0, 0, 0), spine=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0), eye=(0, 0), shrug=(0, 0),
+            hL=(.16, .10, -.93), hR=(.16, .10, -.93), eL=(.35, -1, 0), eR=(.35, -1, 0), fL=(0, .16, -1), fR=(0, .16, -1), mL=(-1, .15, 0), mR=(-1, .15, 0),
+            gL=(.30, .28, .32, .36, .42, .12), gR=(.30, .28, .32, .36, .42, .12), tL=(0, 0, 0), tR=(0, 0, 0), yL=(8, 0), yR=(8, 0), kn=(.1, .1))
+HAND = dict(relax=(.30, .28, .32, .36, .42, .12), flat=(.10, .02, .02, .02, .03, .05), splay=(-.25, -.05, -.05, -.05, -.05, .9), fist=(.95, 1, 1, 1, 1, 0), point=(.85, .02, 1, 1, 1, 0), hold=(.55, .62, .64, .66, .68, .1), claw=(.2, .45, .45, .45, .45, .7))
+def P(base=REST, face=None, **kw):
+    q = dict(base); q["face"] = dict(base.get("face", {})) if face is None else dict(face)
+    for k, v in kw.items(): q[k] = HAND[v] if isinstance(v, str) else tuple(v)
+    return q
+class Human:
+    def __init__(s, name, V, skin, wear, mats, parent, scale=1., hair_mat=None, face_gain=1., sub=1):
+        s.name = name; s.V = V; B = mh.base(); s.scale = scale; b0 = mh.bw(V); s.z0 = min(float(mh.bw(mh.fit(f"proxies/{p}.pack", V)["pos"])[:, 2].min()) for p in wear if p.startswith("shoes")); s.sc = bpy.context.scene; s.root = parent
+        s.names = [b["name"] for b in B["meta"]["bones"]]; par = {b["name"]: b["parent"] for b in B["meta"]["bones"]}; J = B["meta"]["joints"]; s.toblend = lambda v: (mh.bw(v) - np.array([0, 0, s.z0])) * scale
+        Pj = lambda k: s.toblend(V[J[k]].mean(0)).astype(float)
+        s.h = {n: Pj(n + "____head") for n in s.names}; s.t = {n: Pj(n + "____tail") for n in s.names}
+        def up(n):
+            while n and n not in KEEP: n = par.get(n)
+            return n
+        s.map = {n: up(n) or "root" for n in s.names}; s.map.update({n: "spine02" for n in s.names if n.startswith("breast")}); s.par = {n: (up(par[n]) if par.get(n) else None) for n in KEEP}; s.order = []
+        def walk(n): s.order.append(n); [walk(c) for c in KEEP if s.par[c] == n]
+        walk("root"); kid = {n: i for i, n in enumerate(s.order)}; W = np.zeros((19158, len(s.order)), "f4"); vi = np.repeat(np.arange(19158), np.diff(B["wOff"])); np.add.at(W, (vi, np.array([kid[s.map[s.names[b]]] for b in B["wBone"]])), B["wVal"]); s.W = W
+        # skeleton
+        ad = bpy.data.armatures.new(name); s.arm = bpy.data.objects.new(name + "_rig", ad); s.sc.collection.objects.link(s.arm); s.arm.parent = parent; bpy.context.view_layer.objects.active = s.arm; bpy.ops.object.mode_set(mode="EDIT")
+        for n in s.order:
+            e = ad.edit_bones.new(n); e.head = s.h[n]; e.tail = s.t[n] if np.linalg.norm(s.t[n] - s.h[n]) > .004 else s.h[n] + np.array([0, 0, .02])
+            if s.par[n]: e.parent = ad.edit_bones[s.par[n]]
+        bpy.ops.object.mode_set(mode="OBJECT"); s.arm.hide_render = True; s.R = {n: np.array(ad.bones[n].matrix_local.to_3x3()) for n in s.order}
+        for b in s.arm.pose.bones: b.rotation_mode = "QUATERNION"
+        # shape of every face control on the base mesh, scaled to this head
+        s.gain = face_gain
+        s.units = {f: mh.target(os.path.join(mh.FU, f + ".target")) * s.gain for f in FACE}
+        # clothes, eyes, teeth
+        gone = set(); s.ob = {}; s.pieces = {}
+        for p in wear: q = mh.fit(f"proxies/{p}.pack", V); gone |= q["delete"]; s.pieces[p] = q
+        q = s.pieces.get("eyes_high-poly")
+        if q:                                                                     # the clear shell over the iris only veils it at one sample: leave it out
+            fu = np.asarray(q["uv"]).reshape(-1, 4, 2); ok = ~((fu[..., 0].min(1) > .87) & (fu[..., 1].max(1) < .13)); q["faces"] = [f for f, k in zip(q["faces"], ok) if k]; q["uv"] = fu[ok].reshape(-1, 2)
+        F0, U0 = B["faceVerts"], B["faceUVs"]; keep = [i for i, f in enumerate(F0) if f.max() < 13380 and not all(int(v) in gone for v in f)]; F, U = F0[keep], B["uvs"][U0[keep]]; used = np.unique(F); ix = np.zeros(19158, int); ix[used] = np.arange(len(used)); s.used = used
+        tri = F[:, 2] == F[:, 3]; faces = [tuple(int(x) for x in (f[:3] if t else f)) for f, t in zip(ix[F], tri)]; uv = np.concatenate([u[:3] if t else u for u, t in zip(U, tri)])
+        s.ob["body"] = s.mesh("body", s.toblend(V[used]), faces, uv, [skin], None, W[used], {f: d[used] for f, d in s.units.items()}, sub)
+        for p, q in s.pieces.items():
+            w = (W[q["refs"]] * q["w"][..., None]).sum(1); face = p.split("_")[0] in ("eyebrows", "eyelashes", "teeth", "tongue"); D = {f: mh.carry(q, d) for f, d in s.units.items()} if face else {}
+            M_ = mats[p]; ml, sel = (M_ if isinstance(M_, tuple) else ([M_], None)); s.ob[p] = s.mesh(p, s.toblend(q["pos"]), q["faces"], q["uv"], ml, sel, w, D, 1 if p.startswith(("outfit", "shoes")) else 0)
+        s.setup()
+    def mesh(s, n, pos, faces, uv, mats, sel, w, D, sub):
+        me = bpy.data.meshes.new(f"{s.name}_{n}"); me.from_pydata(pos.tolist(), [], faces); me.uv_layers.new().data.foreach_set("uv", np.asarray(uv, "f4").ravel()); [me.materials.append(m) for m in mats]; me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        if sel is not None: me.polygons.foreach_set("material_index", np.asarray(sel(pos / s.scale, faces), int))
+        at = me.attributes.new("rest", "FLOAT_VECTOR", "POINT"); at.data.foreach_set("vector", (pos / s.scale).astype("f4").ravel()); me.update()          # position in the T-pose: patterns stick to the cloth
+        o = bpy.data.objects.new(me.name, me); s.sc.collection.objects.link(o); o.parent = s.root; w = np.clip(w, 0, None); w /= np.maximum(w.sum(1, keepdims=True), 1e-6)
+        for j, b in enumerate(s.order):
+            iv = np.where(w[:, j] > .004)[0]
+            if len(iv):
+                g = o.vertex_groups.new(name=b)
+                for v in iv: g.add([int(v)], float(w[v, j]), "REPLACE")
+        D = {f: d for f, d in D.items() if np.abs(d).max() > 1e-4}
+        if D:
+            o.shape_key_add(name="Basis")
+            for f, d in D.items(): k = o.shape_key_add(name=f, from_mix=False); k.data.foreach_set("co", (pos + mh.bw(d) * s.scale).astype("f4").ravel()); k.value = 0.     # Blender 5.2 switches new keys on
+        a = o.modifiers.new("arm", "ARMATURE"); a.object = s.arm; a.use_deform_preserve_volume = True
+        if sub: m = o.modifiers.new("sub", "SUBSURF"); m.levels = m.render_levels = sub
+        return o
+    # ------------------------------------------------------------ measurements for the solver
+    def setup(s):
+        s.L = {}; h = s.h
+        for sd in "LR":
+            sg = 1 if sd == "L" else -1; S_, E_, W_ = h[f"upperarm01.{sd}"], h[f"lowerarm01.{sd}"], h[f"wrist.{sd}"]; u, l = nrm(E_ - S_), nrm(W_ - E_); n = nrm(np.cross(u, l)); K3, K2, K5 = h[f"finger3-1.{sd}"], h[f"finger2-1.{sd}"], h[f"finger5-1.{sd}"]; f = nrm(K3 - W_); side = nrm(K2 - K5); tip = s.t[f"finger3-3.{sd}"] - K3; m = nrm(np.cross(f, side)); m = m * (1 if float(tip @ m) > 0 else -1)
+            H_, N_, A_ = h[f"upperleg01.{sd}"], h[f"lowerleg01.{sd}"], h[f"foot.{sd}"]; hu, hl = nrm(N_ - H_), nrm(A_ - N_); hn = nrm(np.cross(hu, hl)) if np.linalg.norm(np.cross(hu, hl)) > .02 else np.array([1., 0, 0]); hn = hn if hn[0] > 0 else -hn
+            s.L[sd] = dict(sg=sg, a=np.linalg.norm(E_ - S_), b=np.linalg.norm(W_ - E_), u=u, l=l, n=n, f=f, m=m, side=side, la=np.linalg.norm(N_ - H_), lb=np.linalg.norm(A_ - N_), hu=hu, hl=hl, hn=hn, foot=A_)
+        s.height = float(max(s.toblend(s.V[:13380])[:, 2])); s.reach = s.L["L"]["a"] + s.L["L"]["b"]
+    def solve(s, q):
+        """pose dictionary -> turn of every bone (character space) and the root move"""
+        D, X = {}, {}; h = s.h; leg = s.L["L"]["la"] + s.L["L"]["lb"]; hip = np.array([q["hip"][0], -q["hip"][1], q["hip"][2]]) * leg; D["root"] = eul(*q["hipr"]); X["root"] = h["root"] + hip
+        def go(n, d): p = s.par[n]; X[n] = X[p] + D[p] @ (h[n] - h[p]); D[n] = d
+        sp = eul(*q["spine"]); base = D["root"]
+        for i, n in enumerate(("spine05", "spine04", "spine03", "spine02", "spine01")): go(n, base @ partrot(sp, (.12, .32, .58, .85, 1.)[i]))
+        ch = D["spine01"]; nk = eul(*q["neck"]); hd = eul(*q["head"])
+        for i, n in enumerate(("neck01", "neck02", "neck03")): go(n, ch @ partrot(nk, (.4, .75, 1.)[i]) @ partrot(hd, (.10, .22, .34)[i]))
+        go("head", ch @ nk @ hd)
+        for sd in "LR": go(f"eye.{sd}", D["head"] @ rot((0, 0, 1), q["eye"][0]) @ rot((1, 0, 0), -q["eye"][1]))
+        for sd in "LR":
+            g = s.L[sd]; sg = g["sg"]; ax = lambda v: np.array([v[0] * sg, -v[1], v[2]], float); i_ = 0 if sd == "L" else 1; hv = np.array(q["h" + sd], float); lift = max(0., hv[2] + .15) * 24 + q["shrug"][i_] * 22; fw = max(-.4, min(1, hv[1])) * 9 - max(0, -hv[0]) * 6
+            cl = ch @ rot((0, 0, 1), -sg * fw) @ rot((0, 1, 0), -sg * lift); go(f"clavicle.{sd}", cl); go(f"shoulder01.{sd}", ch @ partrot(ch.T @ cl, 1.1)); p = s.par[f"upperarm01.{sd}"]; S_ = X[p] + D[p] @ (h[f"upperarm01.{sd}"] - h[p])
+            tgt = X["spine01"] + ch @ (h[f"upperarm01.{sd}"] - h["spine01"]) + ch @ ax(hv) * (g["a"] + g["b"]); v = tgt - S_; d = float(np.linalg.norm(v)); v = v / max(d, 1e-6); d = min(d, (g["a"] + g["b"]) * .997); d = max(d, abs(g["a"] - g["b"]) + .02)
+            po = ch @ ax(q["e" + sd]); po = nrm(po - v * float(po @ v)); ca = (g["a"] ** 2 + d * d - g["b"] ** 2) / (2 * g["a"] * d); E_ = S_ + v * g["a"] * ca + po * g["a"] * math.sqrt(max(0, 1 - ca * ca)); u = nrm(E_ - S_); l = nrm(S_ + v * d - E_)
+            n = nrm(np.cross(u, l)); Du = frame(u, n) @ frame(g["u"], g["n"]).T; Dl = frame(l, n) @ frame(g["l"], g["n"]).T; f = nrm(ch @ ax(q["f" + sd])); m = ch @ ax(q["m" + sd]); Dh = frame(f, m) @ frame(g["f"], g["m"]).T
+            # split the twist along the upper arm and forearm like real muscle
+            def twist(Dto, Dfrom, a0):
+                r = Dfrom.T @ Dto; b = nrm(np.cross(a0, [.3, .5, .81])); c = r @ b; c = nrm(c - a0 * float(c @ a0)); return math.degrees(math.atan2(float(np.cross(b, c) @ a0), float(b @ c)))
+            tu = twist(Du, cl, g["u"]); go(f"upperarm01.{sd}", Du @ rot(g["u"], -tu * .5)); go(f"upperarm02.{sd}", Du); go(f"lowerarm01.{sd}", Dl); tl = twist(Dh, Dl, g["l"]); D[f"lowerarm01.{sd}"] = Dl @ rot(g["l"], tl * .22); go(f"lowerarm02.{sd}", Dl @ rot(g["l"], tl * .62)); go(f"wrist.{sd}", Dh)
+            G = q["g" + sd]; cu = np.cross(g["f"], g["m"])
+            for k in range(1, 6):
+                n1 = f"finger{k}-1.{sd}"
+                if k == 1:
+                    td = nrm(s.t[f"finger1-3.{sd}"] - h[f"finger1-1.{sd}"]); c = nrm(-g["side"] * .75 + g["m"] * .66); a_ = np.cross(td, c); an = (18, 34, 44)
+                    r = np.eye(3)
+                    for j in (1, 2, 3): r = r @ rot(a_, an[j - 1] * G[0]); go(f"finger1-{j}.{sd}", Dh @ r)
+                else:
+                    r = rot(g["m"], (3 - k + .4) * 7 * G[5] * (-1 if float(np.cross(g["m"], g["f"]) @ g["side"]) < 0 else 1) * 1.)
+                    for j in (1, 2, 3): r = r @ rot(cu, (72, 92, 62)[j - 1] * G[k - 1]); go(f"finger{k}-{j}.{sd}", Dh @ r)
+            # legs: feet stay where they are planted, knees follow
+            go(f"pelvis.{sd}", D["root"]); H_ = X[f"pelvis.{sd}"] + D["root"] @ (h[f"upperleg01.{sd}"] - h[f"pelvis.{sd}"]); A_ = g["foot"] + ax(q["t" + sd]) * leg; yw, pt = q["y" + sd]; Df = rot((0, 0, 1), sg * (yw - 8)) @ rot((1, 0, 0), -pt); v = A_ - H_; d = float(np.linalg.norm(v)); v /= d; d = min(d, (g["la"] + g["lb"]) * .9985)
+            fw_ = Df @ np.array([0, -1., 0]); po = nrm(fw_ * np.array([1, 1, 0]) + np.array([sg * q["kn"][i_], 0, .15])); po = nrm(po - v * float(po @ v)); ca = (g["la"] ** 2 + d * d - g["lb"] ** 2) / (2 * g["la"] * d); N_ = H_ + v * g["la"] * ca + po * g["la"] * math.sqrt(max(0, 1 - ca * ca)); u = nrm(N_ - H_); l = nrm(H_ + v * d - N_); n = nrm(np.cross(po, v)); n = n if float(n @ (D["root"] @ np.array([1., 0, 0]))) > 0 else -n
+            Du = frame(u, n) @ frame(g["hu"], g["hn"]).T; Dl = frame(l, n) @ frame(g["hl"], g["hn"]).T; tw = twist(Du, D["root"], g["hu"]); go(f"upperleg01.{sd}", Du @ rot(g["hu"], -tw * .5)); go(f"upperleg02.{sd}", Du); go(f"lowerleg01.{sd}", Dl); go(f"lowerleg02.{sd}", Dl); go(f"foot.{sd}", Df)
+        return D, X
+    def apply(s, q, f=None):
+        D, X = s.solve(q); s.D, s.X = D, X
+        for n in s.order:
+            p = s.par[n]; b = s.arm.pose.bones[n]; r = s.R[n].T @ ((D[p].T @ D[n]) if p else D[n]) @ s.R[n]; b.rotation_quaternion = Matrix(r.tolist()).to_quaternion()
+            if f is not None: b.keyframe_insert("rotation_quaternion", frame=f)
+        rb = s.arm.pose.bones["root"]; rb.location = Vector(s.R["root"].T @ (X["root"] - s.h["root"]))
+        if f is not None: rb.keyframe_insert("location", frame=f)
+        fc = q.get("face", {}); used = getattr(s, "used", None)
+        for o in s.ob.values():
+            if o.data.shape_keys:
+                for k in o.data.shape_keys.key_blocks[1:]:
+                    if used is not None and k.name not in used: continue
+                    k.slider_min, k.slider_max = -1.5, 1.8; k.value = fc.get(k.name, 0.)
+                    if f is not None: k.keyframe_insert("value", frame=f)
+    def place(s, o, bone, rest, turn=None):
+        """fix an object to a bone: rest = its place in the T-pose (character space)"""
+        o.location = Vector(s.X[bone] + s.D[bone] @ (np.asarray(rest, float) - s.h[bone])); m = Matrix(s.D[bone].tolist()); m = m @ turn if turn is not None else m; o.rotation_mode = "XYZ"; o.rotation_euler = m.to_euler("XYZ", o.rotation_euler)
+    def grab(s, q, sd, at, palm=.085):
+        """same pose, but the palm of hand sd is at this point of character space"""
+        q = dict(q); g = s.L[sd]; sg = g["sg"]; ax = lambda v: np.array([v[0] * sg, -v[1], v[2]], float)
+        for _ in range(4):
+            D, X = s.solve(q); ch = D["spine01"]; w = np.asarray(at, float) - nrm(ch @ ax(q["f" + sd])) * palm * s.scale; sh = X["spine01"] + ch @ (s.h[f"upperarm01.{sd}"] - s.h["spine01"]); v = ch.T @ (w - sh) / (g["a"] + g["b"]); q["h" + sd] = (float(v[0]) * sg, -float(v[1]), float(v[2]))
+        return q

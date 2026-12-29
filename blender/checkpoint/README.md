@@ -23,3 +23,19 @@ with `--size 1080x1920 --arg tracks=1` and save them as `beat2.mp4`, `p2.mp4`, `
 1. `poses.py`, then `poses3.py`, for the extra arm poses and faces.
 2. `finish3.py silent.mp4` joins the clips and draws the effects. Caption times are in `words3.json` (seconds, word, colour, height).
 3. `sound3.py silent.mp4 voice.wav final.mp4` adds the sound effects (needs scipy).
+
+## Real characters (replaces the sculpted dolls)
+The boy and the guard are now real rigged people: skeleton, 52 face controls, eyes that look, fingers, fitted clothes. Same story, same set.
+1. `bash get_people_data.sh DIR`, then `export MHDATA=DIR`. It fetches the MakeHuman character data (CC0: free, also for monetised videos, no credit needed).
+2. `sculpt.py` is still needed for the sandbag, helmet and vest meshes. `poses.py` and `poses3.py` are not.
+3. `final.sh` renders all five clips from `scene1.py` and `scene3.py` (about 50 minutes on 4 cores), then `finish3.py` and `sound3.py` as before.
+
+| File | What it does |
+|---|---|
+| `mh.py` | reads the character data, shapes a body (age, build, face), fits clothes and hair to it |
+| `human.py` | builds the rigged person in Blender and turns a pose into bones. Hands and feet are placed by position, so they can hold and stand on things |
+| `cast.py` | the two characters: face, build, outfit, colours. Copy one of the two functions to make a new character |
+| `act.py` | plays a list of moves `(start frame, frames, pose)` with overshoot, breathing, sway and blinks |
+| `people.py` | puts both into the set with helmet, vest and clipboard, and holds the library of faces and arm poses |
+
+Trap: Blender 5.2 switches every new shape key on (value 1). `human.py` sets them to 0; without that all 52 expressions play at once.
