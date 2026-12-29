@@ -9,6 +9,10 @@ from finish2 import ease_pop, BL, over, star, sparkle, FONT, COL
 from overlay import emoji
 HERE = os.path.dirname(os.path.abspath(__file__)); FPS = 30; SHOTS = {1: (0, 84, "beat2.mp4"), 2: (84, 63, "p2.mp4"), 3: (147, 54, "p3.mp4"), 4: (201, 41, "p4.mp4"), 5: (242, 58, "p5.mp4")}; NF = 300
 TK = {s: json.load(open(os.path.join(HERE, f"tracks3_{s}.json"))) for s in (2, 3, 4, 5) if os.path.exists(os.path.join(HERE, f"tracks3_{s}.json"))}
+# tank shot: the swings drop one frame each and the guard close-up holds two longer, so you can see who attacks (still 54 frames)
+MAP = {3: [1, 3, 4, 5, 6, 7, 7, 8, 8, 9, 10, 12] + list(range(13, 55))}
+for _s, _m in MAP.items():
+    if _s in TK: TK[_s]["frames"] = [TK[_s]["frames"][i - 1] for i in _m] + TK[_s]["frames"][len(_m):]
 WORDS = json.load(open(os.path.join(HERE, "words3.json")))      # [t, word, colour, height]
 F2.WORDS = [(0, "", "w", .765)]; F2.EMO = [e if i < 2 else (e[0], 2.70, *e[2:]) for i, e in enumerate(F2.EMO)]
 # shot, first s, last s (inside the shot), emoji, track, offset, size
@@ -35,6 +39,7 @@ def swing(im, s, f):
     T = TK[s]; F = T["frames"]; y = lambda n: F[n - 1]["yaw"]; a, b = (f, f + 1) if f == 1 or f in T["starts"] else (f - 1, f)
     if b > len(F): return im
     L = min(int(abs(math.tan(math.radians(min(60, abs(y(b) - y(a)))))) * T["fx"] * im.shape[0] * .55), im.shape[1])
+    L = int(L * min(1, max(0, (L - 15) / 80)))      # slow start and end of a swing stay readable
     return cv2.blur(cv2.blur(im, (int(L * .7) | 1, 1), borderType=cv2.BORDER_REPLICATE), (int(L * .5) | 1, 1), borderType=cv2.BORDER_REPLICATE) if L > 4 else im
 def fall(im, q):
     """smear each falling thing along its own path, only where it is"""
@@ -99,13 +104,14 @@ def frame(s, f, src):
     if s == 1: im = F2.frame(f - 1, whip(src, g)); base = Image.fromarray(im).convert("RGBA")
     else: im = swing(fx_soft(fall(src.astype("f4").copy(), TK[s]["frames"][f - 1]), s, f), s, f); base = Image.fromarray(np.clip(im, 0, 255).astype("u1")).convert("RGBA"); fx_hard(base, s, f)
     caption(base, g / FPS); return np.asarray(base.convert("RGB"))
+def pick(s, f): return MAP[s][f - 1] if s in MAP else f      # which rendered frame plays at this moment
 def read(p, W, H): return np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", p, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout, "u1").reshape(-1, H, W, 3)
 if __name__ == "__main__":
     if sys.argv[1] == "--still": Image.fromarray(frame(int(sys.argv[2]), int(sys.argv[3]), np.asarray(Image.open(sys.argv[4]).convert("RGB")))).save(sys.argv[5]); sys.exit()
-    W, H = 1080, 1920; w = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "14", "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart", sys.argv[1]], stdin=subprocess.PIPE)
+    W, H = 1080, 1920; w = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "14", "-preset", "medium", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-movflags", "+faststart", sys.argv[1]], stdin=subprocess.PIPE)
     for s, (o, n, p) in SHOTS.items():
         F = read(os.path.join(HERE, p), W, H); assert len(F) == n, (p, len(F), n)
         with ThreadPoolExecutor(4) as ex:
-            for b in ex.map(lambda i: frame(s, i + 1, F[i]).tobytes(), range(n)): w.stdin.write(b)
+            for b in ex.map(lambda i: frame(s, i + 1, F[pick(s, i + 1) - 1]).tobytes(), range(n)): w.stdin.write(b)
         del F
     w.stdin.close(); sys.exit(w.wait())
