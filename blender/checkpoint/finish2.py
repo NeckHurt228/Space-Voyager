@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); T = json.load(open(os.path.jo
 FONT = os.environ.get("CAPFONT", os.path.join(HERE, "Poppins-Bold.ttf"))
 COL = dict(w="#FFFFFF", y="#FFD527", r="#FF5145", c="#51DBFF", g="#6FE75D", p="#FF81C9")
 WORDS = [(0, "YOU", "w", 0.765), (0.16, "BUILD", "w", 0.765), (0.36, "YOUR", "w", 0.765), (0.49, "OWN", "w", 0.765), (0.62, "ARMY", "g", 0.765), (0.83, "BASE", "g", 0.765), (1.2, "BUT", "w", 0.765), (1.29, "THE", "w", 0.765), (1.38, "GUARD", "w", 0.765), (1.62, "SAYS", "w", 0.765), (1.95, "NO", "r", 0.765), (2.19, "KIDS", "r", 0.105)]
-EMO = [(.27, .84, "\U0001FAE1", "kid", (.105, -.030), .150), (1.40, 1.86, "\U0001F624", "sgt", (.150, -.030), .150), (2.30, 2.95, "\U0001F631", "kid", (-.125, -.020), .165)]
+EMO = [(.27, .84, "\U0001FAE1", "kid", (.105, -.030), .150), (1.40, 1.86, "\U0001F624", "sgt", (.150, -.030), .150), (2.30, 2.95, "\U0001F631", "kid", (.0, -.100), .150)]
 rnd = random.Random(5)
 def ease_pop(x): return 0 if x <= 0 else 1 if x >= 1 else 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2
 def blob(sz, seed):
