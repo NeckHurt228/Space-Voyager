@@ -1,51 +1,96 @@
 # Style card: glossy everyday-3D "How an X becomes a Y" Shorts
 
-Studied from five Shorts by The Gmod Player: `5gVcDMgJxQM`, `h9GaHxPLwlo`, `ovIbo0lNPgA`, `-xGKBU1jP3M`, `MHVQP4LUbDQ`.
+Source: five Shorts by The Gmod Player: `5gVcDMgJxQM` (trash can), `h9GaHxPLwlo` (rowboat), `ovIbo0lNPgA` (treehouse),
+`-xGKBU1jP3M` (bunker), `MHVQP4LUbDQ` (shark).
 
-**What was actually looked at:** the 720x1280 cover of all five; 10 mid-video frames (405x720) spread across all five;
-and one tiny frame per second (50x90) for the whole of `5gVcDMgJxQM` and `MHVQP4LUbDQ`.
-**Not seen or heard:** the videos in motion, every frame, any audio, the full caption text. Anything marked (guess) comes from stills.
+**What was looked at (second pass, corrects the first):** four of the five as full 1080x1920 60 fps files: contact sheets at
+2 frames per second for the whole length, consecutive frames for key moments, and full transcripts. Camera motion was
+measured on every frame of the first three only (the bunker measurement did not finish).
+**Not covered:** YouTube refused the shark video, so for that one only the cover, 2 stills and 1 tiny frame per second.
+Music and sound effects were measured for loudness only, not described by ear.
 
-## The 3 must-haves
-1. **Realistic people in a toy-clean, over-saturated world.** Real body proportions, real hands and faces with big expressions,
-   wearing one loud flat colour each so you know who is who at thumbnail size.
-2. **One hard warm sun plus a strong soft fill.** Crisp shadows on the ground that connect everyone to the floor, but no black areas.
-3. **Something new about every second.** New shot, prop slam, emoji or caption colour. In the two videos sampled at 1 fps,
-   49 of 56 and 52 of 67 one-second steps showed a big picture change (camera moves count too, so real cuts are a bit fewer).
+**Corrections to the first version:** it said "a new shot about every second". Wrong: there are almost no visible cuts.
+It said the caption font was Montserrat-like. Closest match found is Poppins Bold.
+
+## The 5 must-haves
+1. **One flowing camera, not cuts.** 12 visible hard cuts in 11,392 frames across three videos (3, 1 and 8). The change comes from fast
+   blurred camera moves, one every 2 to 3 seconds, and the location is often swapped inside the blur.
+2. **Things fall from the sky, slam down and assemble themselves** in under a second, with dust, sparkles and a comic burst.
+3. **Realistic people in a toy-clean, over-saturated world**, each in one loud flat colour.
+4. **One hard warm sun plus a strong soft fill.** Crisp shadows, no black areas, no grain.
+5. **"But... / So..." in every line.** An attack, then the hero turns that exact attack into an upgrade.
+
+## Camera
+| Video | Fast moves | One every | Typical length | Hide a scene change |
+|---|---|---|---|---|
+| Trash can | 20 | 2.8 s | 0.26 s | 15 |
+| Rowboat | 21 | 3.1 s | 0.12 s | 5 |
+| Treehouse | 35 | 2.0 s | 0.23 s | 15 |
+
+- Between the moves the camera is calm (64-76% of the time): slow push-in or drift.
+- Whip-pan: about 0.33 s of speeding up, the swap happens at top speed (8-9 frame widths per second), then about 0.4 s to settle.
+  Both halves move the same way. No slow motion on hits.
+- When something is thrown, the camera chases the object instead of cutting to where it lands.
+- The rowboat has no ordinary cuts at all. It hides one-frame swaps where the camera crosses the water surface.
+- Motion blur never touches captions, emojis or the watermark. They stay razor sharp through every whip.
+- Wide-ish lens, chest height, tilted slightly down, full bodies. Finale pulls out wide to show the whole build.
+- Cutaway "dollhouse" views: walls and ground sliced open to show every room at once.
+- True 60 fps, no doubled frames.
 
 ## Light and shadow
-- Outdoors: sun high, from camera-left or right and slightly in front. Shadows are sharp near the feet and fall behind/sideways.
-- Shadows are never black: measured floor in sun `#CAB392`, same floor in shadow `#6C655B` (about half as bright, cooler).
-- Whites run almost to pure white (brightest 2% of pixels at 226-253 of 255). Average brightness 118-165: bright pictures.
-- Indoors: warm ceiling or window light with a visible glow on the ceiling. Night: the same sets in one blue wash.
+- Day: sharp warm sun, long crisp blue-black shadows that touch the feet. Asphalt in sun about `#44464C`, in shadow `#1D2029`.
+  Pale floor in sun `#CAB392`, in shadow `#6C655B` (about half as bright, cooler).
+- Sky: clean gradient `#6DB4FF` to `#8CC5FB` with a few simple sculpted clouds.
+- Rowboat and treehouse move from day to pink sunset to night with warm glowing windows for the finale.
+- Bunker: mostly a brown rock cave lit by warm lamps and string lights, so darker and browner than the others.
+- Shadows keep about 45-60% of the lit brightness, so they never go black.
+- Lawn in sun `#4EA62A` to `#63BC3F`, in shadow `#1A4F14`.
+- The rowboat finale goes day, violet, pink sunset, blue night in about 3 seconds (47.4 to 50.6 s).
+- Bright overall: average brightness 151 (trash can, rowboat) and 118 (treehouse, because of its night scenes), out of 255.
 
-## Colour (measured from the covers)
-| Thing | Colour | Thing | Colour |
-|---|---|---|---|
-| Orange tee | `#FF9E29` | Sky | `#86C0EF` |
-| Blue shirt | `#2475CD` | Water | `#2E9FE4` |
-| Pink trim | `#F364A7` | Teal hoodie | `#349BBD` |
-| Yellow wall | `#DBA742` | Warm wall | `#DFBF99` |
+## Two texture looks
+- **Toy-clean** (trash can, rowboat): very saturated, ball-shaped trees, striped lawn, glossy plastic, nearly flat colours.
+- **More real** (treehouse, bunker, shark): bark, siding, rock and worn metal, same clean light.
+- People in both: thick sculpted hair clumps, smooth skin with a light sheen and pink cheeks, flat cloth with soft folds.
 
-## Texture
-- Hair: thick sculpted clumps with shiny ridges, not fine strands. Skin: smooth, light sheen, pink cheeks and ears.
-- Cloth: nearly flat colour, soft folds at waist and elbows, visible hems and piping.
-- Floors and walls: simple patterns (tiles, slabs, planks, brick) with light wear. Hero props: glossy plastic or painted metal.
+## Captions
+- ONE word at a time, exactly on the voice. Poppins Bold, font size about 80 px on a 1080-wide frame, about 10 px near-black outline,
+  slight shadow to the lower right.
+- Pops in about 1.12x too big and settles in about 0.1 s.
+- Usual height 62% or 77% down the frame. It stays put for a stretch, and jumps higher (30-42%) when the action needs the space.
 
-## Framing and camera
-- Wide-ish lens, chest height, tilted slightly down. Full bodies, head to toe, about half the frame height.
-- Two people face each other in three-quarter view; one big prop cropped by the frame edge in front.
-- Whip-pans and falling props are smeared with heavy blur. Walls and floors get cut away to show the room below.
+| Colour | Hex | Used for |
+|---|---|---|
+| White | `#FFFFFF` | filler words |
+| Red | `#FF5145` | bad things |
+| Green | `#6FE75D` | gains |
+| Yellow | `#FFD527` | big or key nouns |
+| Cyan | `#51DBFF` | things, water |
+| Pink | `#FF81C9` | crush, girlfriend, fun |
 
-## Text and graphics
-- ONE word at a time, heavy rounded sans, thick black outline, soft shadow, centred at 62% or 77% of the height.
-- White for filler. Colour for the words that matter: red = bad, green = gain, yellow / cyan / pink = key nouns.
-- One emoji over a head to state the emotion. Yellow-and-white comic burst with white dashes on every hit.
+## Emojis and effects
+- One emoji over or beside a head, about 15% of the frame width, on screen about 0.4-0.5 s. Pops in with overshoot in 0.13 s, shrinks out.
+  A new one about every 1.5-1.7 s (33 and 42 in the two videos counted).
+- Falling prop: tumbles with up-down blur, lands with soft beige dust puffs, white 4-point sparkles, small bounce.
+- Hit: comic burst (cream centre, orange-yellow star, orange-red rim, white dashes around it), gone in about a quarter second.
+- Order of a hit, about 0.65 s in all: small starburst, full burst with dashes, sparkles, beige dust.
+- A build that assembles itself takes 1-2 s, piece after piece.
+- Confetti for celebrations.
 
-## Story
-- Title: "How a [small sad thing] becomes a [ridiculous big thing]". 55-67 seconds.
-- Someone is refused or mocked, gets something worthless, and it escalates step by step into something absurd.
-- Both fully sampled videos end back at the opening location, so the loop feels natural.
+## Voice and sound
+- Male narrator, 206-252 words per minute, talks to "you", never stops. 55-70 seconds in total.
+- All four files sit at -14.1 LUFS, very even (range 1.2-1.6).
+
+## Story recipe
+1. Someone close to you gets the great version, you get the worthless one, plus an insult (a slammed door, a sign, an umbrella).
+2. "But [they attack]... So [you build with it]", 6 to 8 rounds, each round bigger than the last.
+3. The attacker runs out or locks themselves in.
+4. Role reversal in the same framing as the opening: they beg, and get the exact insult back. That also makes the loop.
+
+## Still unknown
+- Poppins Bold or ExtraBold: both fit the captions about equally well.
+- Music and sound effects were not described by ear, only measured for loudness.
+- Which 3D software they use.
 
 ## Do not copy
 Their characters and outfits, watermark, storylines, exact shots or audio. Use the look with our own people, jokes and military setting.
