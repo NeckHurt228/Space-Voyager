@@ -1,4 +1,5 @@
-"""finish_ducks.py clip.mp4 out.mp4 : light falls off with depth, motion blur, the foam wipe when the camera leaves the water, edge smoothing, one-word captions.
+"""finish_ducks.py clip.mp4 out.mp4 [folder] : light falls off with depth, motion blur, the foam wipe when the camera leaves the water, edge smoothing, one-word captions.
+A folder with repaired pictures (name-still-0146.png ...) replaces those pictures of the clip.
 finish_ducks.py --still FRAME in.png out.png : the same on one still (without motion blur)"""
 import sys, os, json, math, subprocess
 import numpy as np, cv2
@@ -65,7 +66,12 @@ def frame(im, nxt, f):
 if __name__ == "__main__":
     if sys.argv[1] == "--still": Image.fromarray(frame(np.asarray(Image.open(sys.argv[3]).convert("RGB")), None, int(sys.argv[2]))).save(sys.argv[4]); sys.exit()
     W, H = 1080, 1920; rd = subprocess.Popen(["ffmpeg", "-v", "error", "-i", sys.argv[1], "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE); wr = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "15", "-preset", "medium", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-movflags", "+faststart", sys.argv[2]], stdin=subprocess.PIPE)
-    get = lambda: (lambda b: np.frombuffer(b, "u1").reshape(H, W, 3) if len(b) == W * H * 3 else None)(rd.stdout.read(W * H * 3)); n = 0; cur = last = get()
+    fix = {int(q[-8:-4]): os.path.join(sys.argv[3], q) for q in os.listdir(sys.argv[3]) if q.endswith(".png")} if len(sys.argv) > 3 else {}; seen = [0]; print("repaired pictures", len(fix))
+    def get():
+        b = rd.stdout.read(W * H * 3); seen[0] += 1
+        if len(b) < W * H * 3: return None
+        return np.asarray(Image.open(fix[seen[0]]).convert("RGB")) if seen[0] in fix else np.frombuffer(b, "u1").reshape(H, W, 3)
+    n = 0; cur = last = get()
     with ThreadPoolExecutor(4) as ex:
         while cur is not None:
             job = []
