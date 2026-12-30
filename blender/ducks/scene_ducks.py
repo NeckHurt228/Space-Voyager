@@ -117,7 +117,8 @@ for f in range(1, F_ + 1):
     if q > 0:                                                     # it stays on the water in front of him, goes flat and sinks
         k = smooth(0, 14, q); p, ro, _ = w.decompose(); x, y = -.02, -.40 - .004 * q; z = float(sea.height(x, y, f)) - .10 - .012 * max(0, q - 12); w = Matrix.LocRotScale(p.lerp(Vector((x, y, z)), k), ro.slerp(Euler((.06 * math.sin(f * .2), .05, .2)).to_quaternion(), k), None)
     MY[f] = w; mybox.root.matrix_world = w; mybox.root.keyframe_insert("location", frame=f); mybox.root.keyframe_insert("rotation_euler", frame=f)
-    if f % 2 or f in (OPEN, OPEN + 1): mybox.key(f, [fall(q, i) for i in (1, 2, 3, 0)], [118 + 6 * math.sin(f * .5 + i) + 20 * smooth(30, 90, f) for i in range(4)], 1.2 * math.sin(f * .7))
+    if f % 2 or OPEN <= f <= OPEN + 14:                           # the wall at his chest drops into the box, or it would go through him
+        back = min(1., max(0., q / 6.)) ** 1.5; lid = [118 + 6 * math.sin(f * .5 + i) + 20 * smooth(30, 90, f) for i in range(4)]; lid[2] *= 1 - back; mybox.key(f, [fall(q, 1), fall(q, 2), -.93 * back, fall(q, 0)], lid, 1.2 * math.sin(f * .7) * (1 - back))
 hold(mybox.root); GONE = OPEN + 62
 def slots(h, n, seed):
     """where ducks sit in a box: two layers, the upper ones look over the edge"""

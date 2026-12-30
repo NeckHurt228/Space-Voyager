@@ -15,6 +15,8 @@ The boy, his poses, hair and shirt come from `../checkpoint` (set `MHDATA` as de
 | `scene_ducks.py` | camera, acting, light, and everything put together |
 | `duckview.py` | one duck from all sides, to check the model |
 
+To repair a few pictures, render only those with `--stills 146,147,...`, then swap them into the clip before step 4. Nothing else has to be rendered again as long as `sea.py` and the camera stay the same.
+
 Traps
 - The sea sheet must not cast a shadow (`SEA.visible_shadow = False`). With it, one picture takes 60 seconds instead of 5.
 - Haze added after the render paints over bubbles and light rays, because see-through things have no depth there. Under water the haze is therefore part of every material (`hazed()`).
