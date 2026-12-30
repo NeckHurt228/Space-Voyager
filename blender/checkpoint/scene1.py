@@ -87,6 +87,26 @@ for f in range(1, F_ + 1):
     cam.location = p; cam.rotation_euler = aim(p, t, yaw, pit, roll); cam.keyframe_insert("location", frame=f); cam.keyframe_insert("rotation_euler", frame=f); yaws[f] = (yaw, pit)
 for c in curves(cam):
     for k_ in c.keyframe_points: k_.interpolation = "CONSTANT"
+# ---------------------------------------------------------------- per frame, leave out the plants outside the picture
+def off_camera(names, frames, sun=(-2.9, -3.9, 5.2), margin=1.06):
+    """hides a plant when neither it nor its shadow on the ground is inside the view cone (bounding spheres and one spare frame on both sides, so it errs on the safe side)"""
+    ob = [o for o in bpy.data.objects if o.type == "MESH" and o.name.split(".")[0] in names and not o.animation_data]; bpy.context.view_layer.update(); P, R = [], []
+    for o in ob: bb = [o.matrix_world @ Vector(c) for c in o.bound_box]; m = sum(bb, Vector()) / 8; P.append(m); R.append(max((q - m).length for q in bb))
+    P, R = np.array(P), np.array(R); sd = -np.array(sun) / sun[2]; W_, H_ = sc.render.resolution_x, sc.render.resolution_y; k = cam.data.sensor_width / 2 / cam.data.lens; tx, ty = (k * W_ / max(W_, H_) * margin, k * H_ / max(W_, H_) * margin); frames = list(frames); seen = np.zeros((len(frames), len(ob)), bool)
+    pts = [P] + [P + sd * (P[:, 2:3] * u) for u in (.25, .5, .75, 1.)]      # the plant, then along its shadow down to the ground
+    for i, f in enumerate(frames):
+        sc.frame_set(f); M = np.array(cam.matrix_world.inverted())
+        for q in pts:
+            c = q @ M[:3, :3].T + M[:3, 3]; seen[i] |= (c[:, 2] < R) & (abs(c[:, 0]) + c[:, 2] * tx < R * math.hypot(1, tx)) & (abs(c[:, 1]) + c[:, 2] * ty < R * math.hypot(1, ty))
+    show = seen.copy(); show[1:] |= seen[:-1]; show[:-1] |= seen[1:]; fc = np.array([len(o.data.polygons) for o in ob])
+    for j, o in enumerate(ob):
+        v = show[:, j]; o.hide_render = not v[0]
+        if v.all() or not v.any(): continue
+        for i in [0] + [i for i in range(1, len(frames)) if v[i] != v[i - 1]]: o.hide_render = not v[i]; o.keyframe_insert("hide_render", frame=frames[i])
+        for c in curves(o):
+            for k_ in c.keyframe_points: k_.interpolation = "CONSTANT"
+    print("KITC plant faces drawn per frame, average", int((show * fc).sum(1).mean()), "of", fc.sum(), "| frames 20, 45, 78:", [int((show[f - 1] * fc).sum()) for f in (20, 45, 78)], flush=True)
+if not a.get("allplants"): off_camera(("PineTree", "PineTrunk", "LeafCrown", "LeafTrunk", "Grass", "HillTrees"), range(1, 85))
 sb.finish(bloom=.10, vignette=0, grain=0, haze=.20, haze_color="#CDE4F8", haze_start=9, haze_depth=60)
 # ---------------------------------------------------------------- tracks for the 2D layer
 if a.get("tracks"):
