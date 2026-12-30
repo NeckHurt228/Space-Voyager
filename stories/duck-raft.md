@@ -1,6 +1,6 @@
 # Never Fall Asleep In A Shipping Container 🦆
 
-Status: script and plan. Not voiced. A 10-second preview (the box-of-ducks rocket) is built in `blender/ducks/`, the rest is not rendered. The user's idea (container, ocean, rubber ducks, raft of ten thousand). Rival: the ocean.
+Status: script, voice (70.9 s) and all nine scenes are built in `blender/ducks/`; the final pictures are being rendered. The user's idea (container, ocean, rubber ducks, raft of ten thousand). Rival: the ocean.
 The title keeps the ducks a surprise, only the emoji hints at them.
 
 ## What goes wrong, and what you fix it with

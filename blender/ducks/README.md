@@ -1,4 +1,28 @@
-# Duck shot: "So you hug a box of ducks, and it shoots you to the top like a rocket"
+# The duck story: "Never Fall Asleep In A Shipping Container"
+The whole Short of `stories/duck-raft.md`: 2137 pictures, 71.2 seconds, 30 per second, 1080x1920, nine scenes joined so that no cut shows.
+
+| Scene | Voice | Pictures |
+|---|---|---|
+| `s1.py` | asleep in the container, hide and seek | 88 |
+| `s2.py` | wakes up at sea, bangs on the door | 157 |
+| `s3.py` | the giant wave, the container slides off | 142 |
+| `s4.py` | hole, ducks, plug, the doors burst, down | 546 |
+| `s6.py` | the rocket, ten thousand ducks float away (the preview scene on the clock of the real voice) | 238 |
+| `s7.py` | net, circle, pull tight, duck island | 183 |
+| `s8.py` | shark, forty screaming ducks | 204 |
+| `s9.py` | pallet, mast, sail, duck bed, duck throne | 260 |
+| `s10.py` | the wind, the harbor, the trash can, his turn to hide | 319 |
+
+1. Put this folder and `checkpoint` next to each other in the `shots` folder of the Blender Kit. Shared things: `base.py` (camera, people, sea, splashes, light), `models.py`, `room.py` (container), `raft.py` (duck island, sail, bed, throne).
+2. Check pictures first: `render_blender.py shots/duck/s8.py --frames 204 --size 540x960 --stills 30,78,136 --arg cloth=0 --arg name=s8`.
+3. Full pictures: the same with `--size 1080x1920 --time-ok --arg name=s8` and without `cloth=0`. About 7 to 9 seconds a picture on 4 cores, 4.5 to 5.5 hours for everything. `s6.py` needs `--arg tracks=1` once: `film.py` reads where the camera leaves the water from `duck_cache/s6/tracks.json`.
+4. `words_full.py transcript.json words_full.json`: one caption per word of the recorded voice.
+5. `film.py folder silent.mp4`: motion blur, joins (whip pan, foam, dark water), edge smoothing, captions.
+6. `sound_film.py mix.wav voice.wav`: every sound made from scratch and lowered under the voice. Then join picture and sound with ffmpeg at -14 LUFS.
+
+Below: the first 10-second preview, which `s6.py` still uses.
+
+## Duck shot: "So you hug a box of ducks, and it shoots you to the top like a rocket"
 Ten seconds of `stories/duck-raft.md` (script lines "So you hug a box..." to "...float away from you"). One camera, no cuts, 300 pictures at 30 per second, 1080x1920.
 The boy, his poses, hair and shirt come from `../checkpoint` (set `MHDATA` as described in its README).
 

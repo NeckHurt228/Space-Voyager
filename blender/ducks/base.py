@@ -271,7 +271,7 @@ def sky(horizon="#D3E9FB", zenith="#3C93EE", sundir=SUN, k=.85, **kw): ns["sky_r
 def wrap_up(haze=.55, haze_color="#CDE4F8", start=16., depth=260., bloom=.12, wet=None):
     """render settings, soft bounce light, distance haze. wet = [(picture, how much under water 0..1), ...] when the camera dives"""
     ee = sc.eevee; ee.use_raytracing = a.get("rt", "1") == "1"
-    for k_, v_ in (("ray_tracing_method", "SCREEN"), ("use_fast_gi", True), ("fast_gi_method", "GLOBAL_ILLUMINATION"), ("fast_gi_distance", 0.), ("fast_gi_ray_count", 2), ("fast_gi_step_count", 8), ("fast_gi_resolution", "2")):
+    for k_, v_ in (("ray_tracing_method", "SCREEN"), ("use_fast_gi", True), ("fast_gi_method", "GLOBAL_ILLUMINATION"), ("fast_gi_distance", 0.), ("fast_gi_ray_count", 2), ("fast_gi_step_count", 8), ("fast_gi_resolution", "2"), ("shadow_pool_size", "1024")):
         try: setattr(ee, k_, v_)
         except Exception as ex: print("KIT note:", k_, ex)
     sb.finish(bloom=bloom, vignette=0, grain=0, haze=haze, haze_color=haze_color, haze_start=start, haze_depth=depth); tick("scene ready")
