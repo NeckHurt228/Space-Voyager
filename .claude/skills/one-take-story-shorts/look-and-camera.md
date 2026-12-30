@@ -39,7 +39,7 @@ Small captions in the exact centre: the eye never leaves the action. Spelling mi
 
 ## Sound
 - Loudness: December -14 LUFS, November -18 LUFS, almost no quiet moments (range 1.1 to 1.5 LU).
-- Voice: 208 to 239 words per minute, longest pause below one second.
+- Voice: 208 to 239 words per minute, longest pause under half a second. Everything about the delivery is in [commentary.md](commentary.md).
 - By an AI description of the 9.2M video only, not checked by ear: young male voice, playful and dramatic, bouncy music all the way through, a sound for every action.
 
 ## What our Blender kit can and cannot do today

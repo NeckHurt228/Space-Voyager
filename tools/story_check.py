@@ -3,19 +3,45 @@
 
   python3 tools/story_check.py script.txt [--format becomes|hide] [--wpm 225] [--object "cardboard box"]
 
-The limits come from nine real scripts (see .claude/skills/one-take-story-shorts/evidence.md).
+The limits come from ten real scripts (see .claude/skills/one-take-story-shorts/evidence.md).
 FAIL = outside everything that was measured. WARN = allowed, but needs a reason. Exit code 1 if anything fails.
 """
 import argparse, re, sys
 
 LIMITS = {
-    "becomes": dict(words=(200, 275), but=(4, 7), so=(5, 6), hook=29, beat=48, sentence=39),
+    "becomes": dict(words=(200, 275), but=(4, 7), so=(5, 7), hook=29, beat=48, sentence=39),
     "hide": dict(words=(195, 230), but=(4, 7), so=(5, 7), hook=17, beat=46, sentence=32),
 }
 SPLIT = re.compile(r"(?i)(?:(?<=[.!?])\s+|,\s+)(?=(?:but|so)\b(?!\s+(?:big|fast|loud|mad|jealous|tall|many|much|hard)\b))")
 SIZE = re.compile(r"(?i)\b(giant|huge|massive|gigantic|twice|times|bigger|biggest|taller|tallest|longest|whole|ultimate|thousand)\b")
 LIST3 = re.compile(r"(?i)\b[^,.;]+,\s[^,.;]+,?\s(?:and|or)\s[^,.;]+")
 VAGUE = re.compile(r"(?i)\b(amazing|awesome|incredible|beautiful|interesting|basically|actually|literally|suddenly|realize[sd]?|feel(?:s|ing)?|decide[sd]?)\b")
+
+
+PAST = re.compile(r"(?i)\b(was|were|had|went|did|didn't|said|got|came|took|made|gave|fell|threw|began|told|thought|knew|ran|saw|smashed|destroyed|decided|laughed|started)\b")
+CHAT = re.compile(r"(?i)\b(i|i'm|we|guys|subscribe|follow|comment|watch|wait for it|what if|imagine|meanwhile|then|after that|crazy fact)\b")
+
+
+def syllables(w):
+    return max(1, len(re.findall(r"[aeiouy]+", re.sub(r"e$", "", w))))
+
+
+def commentary(text, fmt):
+    """Does it sound like him? See commentary.md."""
+    out = []; ws = re.findall(r"[a-z0-9']+", text.lower())
+    sents = [s for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()]
+    def warn(good, msg): out.append(("ok" if good else "WARN", msg))
+    one = 100 * sum(syllables(w) == 1 for w in ws) / len(ws); big = 100 * sum(syllables(w) >= 3 for w in ws) / len(ws)
+    you = 100 * sum(w in ("you", "your") for w in ws) / len(ws); avg = len(ws) / len(sents); lo, hi = (14, 21) if fmt == "becomes" else (10, 19)
+    warn(one >= 71, f"short words: {one:.0f}% have one syllable (measured 72 to 82)")
+    warn(big <= 7, f"long words: {big:.0f}% have three or more syllables (measured 1 to 6)")
+    warn(you >= 6, f'"you" and "your": {you:.1f}% of words (measured 6.3 to 12.9)')
+    warn(lo <= avg <= hi, f"sentence length: {avg:.0f} words on average (measured {'15 to 20' if fmt == 'becomes' else '10 to 18'})")
+    for name, rx in (("past tense", PAST), ("talks to the viewer or uses a filler", CHAT)):
+        hit = sorted({m.lower() for m in rx.findall(text)})
+        warn(not hit, f"{name}: {', '.join(hit) if hit else 'none'}")
+    warn("?" not in text, "no questions" if "?" not in text else "asks a question (none measured)")
+    return out
 
 
 def beats(text):
@@ -45,7 +71,7 @@ def check(text, fmt="becomes", wpm=225, obj=None):
         if kind(a) == kind(b) == "but":
             say("WARN", f"two BUTs in a row at: {b[:50]}...")
     if not re.match(r"(?i)(you|your|if you)\b", text):
-        say("WARN", 'first word is not "You", "Your" or "If you" (all nine start that way)')
+        say("WARN", 'first word is not "You", "Your" or "If you" (all ten start that way)')
     if fmt == "becomes":
         n = len(SIZE.findall(text))
         say("ok" if n >= 3 else "WARN", f"size words: {n} (measured 3 to 11)")
@@ -56,7 +82,7 @@ def check(text, fmt="becomes", wpm=225, obj=None):
     v = sorted({w.lower() for w in VAGUE.findall(text)})
     if v:
         say("WARN", "cannot be filmed or adds nothing: " + ", ".join(v))
-    return out, bs
+    return out + commentary(text, fmt), bs
 
 
 def main():

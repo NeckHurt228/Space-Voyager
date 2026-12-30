@@ -55,7 +55,7 @@ On the last words the camera pulls back and shows the whole cutaway.
 ## Steps for a new topic
 1. **Verdict first.** Say in one line whether the topic fits, and which format. A topic without a rival, an object or a visible build is weak: say so and offer the closest strong version.
 2. **Fill this sheet:** worthless object / rival and why he is unfair / crowd / three rival builds / four of your builds / his weapon / how it backfires / where the object returns.
-3. **Write it.** Small words, things you can film, no feelings or explanations.
+3. **Write it in his way of talking.** Read [commentary.md](commentary.md) first: "you", present tense, small words, cause and result in one breath, one flat short line.
 4. **Check it:** `python3 tools/story_check.py script.txt` (add `--format hide` for hideouts). Fix every FAIL. A WARN needs a reason.
 5. **Title:** `How A [worthless thing] Becomes A [huge thing]` plus one emoji. Both nouns must be things a child can picture.
 6. **Shot plan:** one row per 1.5 to 2 seconds: words / what appears / where the camera flies next. Draw the set as one map first, so the camera can get from each beat to the next.

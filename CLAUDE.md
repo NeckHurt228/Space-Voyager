@@ -22,4 +22,5 @@ This repo is an editing assistant for military / airsoft POV clip Shorts.
   1.5–3k). Note: the files the user uploads here are often shrunk copies, so never infer their posted resolution from them.
 - **3D story Shorts:** when the user gives a topic (or a title idea) for a 3D animated Short, use the `one-take-story-shorts` skill
   (`.claude/skills/one-take-story-shorts/`, style of the Davee3D channel). Check every script with `python3 tools/story_check.py`.
-  Show title + script + plan first, render with `blender/checkpoint/` only after the user says yes.
+  Write in the voice of its `commentary.md`. Show title + script + plan first, render with `blender/checkpoint/` only after the user says yes.
+- **Transcripts of other videos:** the user wants the `claude-transcribe` plugin. On a new cloud machine run `bash tools/setup_claude_transcribe.sh` once.

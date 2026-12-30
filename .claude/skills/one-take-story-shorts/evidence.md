@@ -12,7 +12,7 @@ Views are totals on that day. Newer videos had less time.
 | 29 Nov | gang hideout | hide | 67K | title and views |
 | 1 Dec | hide from ex girlfriend | hide | 71K | title and views |
 | 15 Dec | airplane to escape your ex | in between | 215K | title and views |
-| 20 Dec | escape from your ex with a Lambo | in between | 339K | title and views |
+| 20 Dec | escape from your ex with a Lambo | in between | 339K | words timed |
 | 23 Dec | small pool becomes a waterpark | becomes | 5.0M | transcript |
 | 24 Dec | shopping cart becomes a Bugatti | becomes | 2.7M | full video, every frame measured, words timed |
 | 25 Dec | box becomes a treehouse | becomes | 9.2M | transcript, written AI walkthrough |
@@ -27,6 +27,6 @@ Views are totals on that day. Newer videos had less time.
 - Two hideout scripts share whole beats (dig only while it is loud outside). Two box videos share theirs too. Repeating the formula did not stop the "becomes" videos.
 - "Zero cuts" is checked on four videos: the largest picture change of every frame was tested, and all 20 suspicious moments in the Spartan video were looked at one by one.
 - The camera speed is an estimate from whole-picture movement. Treat it as "restless" and "calm", not as an exact number.
-- Caption text comes from YouTube's automatic captions. Single words can be wrong.
-- Nobody listened to the sound. Only loudness and word timing were measured.
+- Transcripts come from YouTube's automatic captions. The four full videos were also transcribed with the claude-transcribe plugin (Whisper small). The two versions differ in about ten small places. In the other six, single words can be wrong.
+- Nobody listened to the sound. Loudness, word timing, pauses and pitch were measured by software, with the music underneath.
 - Their software is unknown.
