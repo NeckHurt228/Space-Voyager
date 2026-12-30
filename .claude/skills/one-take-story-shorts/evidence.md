@@ -22,6 +22,7 @@ Views are totals on that day. Newer videos had less time.
 | newest | spoon makes a secret highway | becomes | unknown | title only |
 
 ## Read this before drawing conclusions
+- This table is one channel only. A wider search on 30 December found more than 20 channels making the same kind of video, many with under 10K subscribers and over 1M views. The style is hot and also getting crowded.
 - Every "becomes" video with a known count passed 1M. That is six videos in one week, so it can be a hot streak.
 - The hideout format fell from 6.0M to 67K in two weeks. Either people got tired of it, or soldiers, Spartans and the mafia are better enemies than burglars and exes. The data cannot tell which.
 - Two hideout scripts share whole beats (dig only while it is loud outside). Two box videos share theirs too. Repeating the formula did not stop the "becomes" videos.
