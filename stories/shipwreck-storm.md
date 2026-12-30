@@ -1,47 +1,55 @@
 # How A Broken Umbrella Becomes An Island Fortress ☂️
 
-Status: script and plan, second version (everything has a source, big island). Not voiced, not rendered. The rival is the storm.
+Status: script and plan, third version (step by step). Not voiced, not rendered. The rival is the storm.
+
+## Step check: need, make, use, result
+| Need | You make it | You use it | Result |
+|---|---|---|---|
+| A place to sleep | umbrella in the sand, palm leaves on top | crawl in, sleep | river floods it at night |
+| Stay above the flood | logs into the mud, floor, roof | sit inside, dry but cold | needs a fire |
+| Fire | rub sticks: only smoke. Crack them with a rock, peel out the dry wood | rub again | it burns |
+| Food | grab fish by hand: too fast. Wire, hook, vine, worm | wait, bite, drag it out, hang it over the fire | wind takes it before the first bite |
+| A house the storm can't break | carry rocks up, stack them | live in it | stone does not burn or fly away |
+| Rescue | umbrella on the roof, dry wood under it | lightning hits it | fire, ship sees it, picks you up |
 
 ## Where does everything come from?
 | Thing | Source |
 |---|---|
-| Captain | on your ship in the first line. Takes the only lifeboat, still lost in it at the end |
-| Umbrella | the only thing he leaves you |
-| Flood | the island's river, after heavy rain |
-| Fire | rubbing sticks. Rained-on dead branches are often dry inside |
-| Fish hook | a wire bent out of the umbrella |
-| Fish | the river next to your hut |
-| Ship roof | half of the sunken ship, washed up on the beach |
+| Captain | on your ship in the first line, takes the only lifeboat, still lost in it at the end |
+| Umbrella | the only thing he leaves you. You jump out of the burning hut with it |
+| Logs, leaves, vines, sticks | lie or hang in the jungle, no tools needed |
+| Fish, flood | the same river, next to your hut |
+| Rocks | the mountain side, shown behind the jungle from the start |
+| Dry wood in the rain | dried in the sun after the storm, then kept under the umbrella |
 | Lightning hitting the umbrella | it is metal and stands on the highest point of the island |
-| Dry wood in the rain | it lies under the umbrella |
-| Rescue ship | sees that fire from far away |
-| Monkey | lives in the jungle. Laughs first, moves in later |
 
 ## Script
-Your ship sinks in a storm, and the captain takes the only lifeboat, leaving you with a broken umbrella. A wave throws you onto a huge jungle island. So you stick the umbrella in the sand, cover it with palm leaves and crawl inside. But it rains so hard that the river floods the beach, and you float away on your back while a monkey laughs at you. So you build a hut in the jungle on tall legs, letting the flood run right under you. But you're freezing, and rubbing wet sticks only blows smoke in your face. So you split them open, because the inside is still dry, and bend an umbrella wire into a hook, grilling a huge river fish on your first fire. But the wind rips off your roof and throws your fish back into the river. So you roll the washed-up half of your ship uphill on logs and flip it over, making a roof the wind can't lift. Even the monkey moves in. But the storm gets so mad that its lightning burns the whole house down. Now it stops raining. So you climb the mountain and build a stone fortress ten times bigger, with a pool that fills with rain, walls the wind can't move and your umbrella on the roof. That umbrella is a trap. The storm throws lightning again, but it hits the metal umbrella and lights the dry wood under it, and a ship sees the fire from miles away. Now you sail home past the captain, still lost in his lifeboat, so you throw him your burnt umbrella.
+Your ship sinks in a storm, and the captain takes the only lifeboat, leaving you with a broken umbrella. A wave throws you onto a huge island. So you stick the umbrella in the sand, pile palm leaves over it and crawl inside to sleep. But it rains all night, the river floods the beach, and you wake up floating while a monkey laughs. So you walk into the jungle, push four fallen logs into the mud, tie on a floor and a leaf roof. But you're freezing, and rubbing two wet sticks only gives you smoke. So you crack them open with a rock, peel out the dry wood and rub again until it burns. But you're starving, and the river fish are too fast for your hands. So you pull a wire from your umbrella, bend it into a hook, tie it to a vine, dig up a worm and wait. A huge fish bites, you drag it out and hang it over the fire. But before your first bite, the wind rips off the roof and throws your fish back into the river. And lightning burns down the rest. Now it stops raining. So you carry rocks up the mountain and stack them into a fortress ten times bigger. You tie your umbrella to the roof and pile dry wood under it. That umbrella is a trap. The storm throws lightning again, but it hits the metal umbrella, the wood catches fire, and a ship sees it and picks you up. On the way home you find the captain, still lost at sea, so you throw him your burnt umbrella.
 
-## The set: one big island, and every new home is higher up
-Beach with the wreck | river mouth | jungle | hill | mountain top. The camera travels up with you. At the mountain you look back down at all your old homes, so the viewer sees how big the island is.
-One small black cloud follows you, so the enemy is always in the picture. You carry the umbrella on your back the whole time.
+## The set: one big island, and you move higher each time
+Beach | river mouth | jungle with the river | mountain top. At the end you look back down at every old home, so the viewer sees how big the island is.
+One small black cloud follows you, so the enemy is always in the picture. The umbrella is always in your hand, on your back or in the build.
 
-## Shot plan (one camera, no cuts)
+## Shot plan (one camera, no cuts, one action per picture)
 | Voice | Picture | Camera |
 |---|---|---|
-| Your ship sinks in a storm... | Tilted deck. Captain rows off alone, an umbrella lands in your hands. Wave carries you | Starts on your face, swings to the lifeboat, rides the wave |
-| A wave throws you onto... | You land on the sand, jungle and mountain rise behind you | Pulls back and up: first look at the whole island |
-| So you stick the umbrella... | Umbrella stabbed in, leaves on top, you crawl in | Comes down, slow push in |
-| But it rains so hard... | River breaks over the beach, you float away on your back, monkey points | Low on the water, swings up to the monkey |
-| So you build a hut... | Four trunks slam in beside the river, hut on top, brown water below | Follows the river into the jungle, dives under the hut |
-| But you're freezing... | Shivering, rubbing sticks, puff of smoke, black face | Close on you |
-| So you split them open... | Pale dry wood inside, flame, wire bends, fish jumps out of the river onto the fire | One stop per item, warm light |
-| But the wind rips off... | Palms bend, roof flies away, fish flies back into the river | Follows the fish |
-| So you roll the washed-up half... | Half ship rolls uphill on logs and flips over, monkey walks in | Runs beside it up the hill, circles the flip |
-| But the storm gets so mad... | Cloud swells, flash, house burns. The rain stops, a bird sings, you stare | Up to the cloud, down with the flash, one second still on your face |
-| So you climb the mountain... | Blocks fly in, rain pool, thick walls, umbrella goes on top | Spirals up, then looks back over the whole island |
-| That umbrella is a trap. | You grin under it, wood stacked underneath | Push in, short stop |
-| The storm throws lightning... | Bolt hits the umbrella, wood catches fire, light reaches a tiny ship on the horizon | Follows the light out to sea |
-| Now you sail home... | You at the rail with the monkey, captain in his lifeboat, burnt umbrella lands in his hands | Same angle as the first second, so it loops |
+| Your ship sinks in a storm... | Tilted deck. Captain rows off alone, umbrella lands in your hands | Your face, then the lifeboat, then back |
+| A wave throws you onto... | Wave carries you, you land on the sand, jungle and mountain rise behind you | Rides the wave, pulls up to show the island |
+| So you stick the umbrella... | Stab, leaf, leaf, leaf, crawl in, snore | Comes down, slow push in |
+| But it rains all night... | Moon, rain, river breaks over the beach, you open your eyes floating, monkey points | Low on the water, swings up to the monkey |
+| So you walk into the jungle... | Walk, four logs stomped in, floor on, roof on | Follows you along the river, circles the hut as it grows |
+| But you're freezing... | Shivering, rubbing, puff of smoke, black face | Close on you |
+| So you crack them open... | Rock hits stick, pale dry wood peeled out, rubbing, spark, flame | Close on your hands, up to your happy face |
+| But you're starving... | Belly growls, you jump into the river, fish slips out of your hands and slaps you | Drops down to the water |
+| So you pull a wire... | Wire out, bend, knot, worm, line in the water, you wait with your chin in your hand | One quick push in per step, then still for one second |
+| A huge fish bites... | Line jerks, you pull, fish flies onto the bank, then hangs over the fire, golden | Swings with the fish to the fire |
+| But before your first bite... | Mouth open, roof gone, fish gone, splash | Follows the fish back into the river |
+| And lightning burns down... | Flash, you jump out with the umbrella, hut burns. The rain stops, a bird sings, you stare | Up to the cloud, down with the flash, one second still |
+| So you carry rocks... | One rock, two rocks, then walls stack up faster and faster | Climbs the mountain with you, circles the fortress |
+| You tie your umbrella... | Knot, wood underneath, you rub your hands | Push in on the umbrella |
+| The storm throws lightning... | Bolt hits the umbrella, wood burns, tiny ship on the horizon turns towards you | Follows the light out to sea |
+| On the way home... | You at the rail, captain in his lifeboat, burnt umbrella lands in his hands | Same angle as the first second, so it loops |
 
 ## What has to be built first
-Water (sea, river, flood), rain, fire, wind, lightning, cloud, island in four zones, ship and half ship, lifeboat, monkey, umbrella, three homes, fortress. The captain can be our guard's body with a new hat and coat.
+Water (sea, river, flood), rain, fire, wind, lightning, cloud, big island, ship, lifeboat, monkey, fish, umbrella, hut, fortress. The captain can be our guard's body with a new hat and coat.
 We already have: the boy, faces and hands, clothes, sunlight, trees to turn into jungle, captions, sound mixing.

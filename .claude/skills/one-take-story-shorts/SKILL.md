@@ -58,6 +58,7 @@ On the last words the camera pulls back and shows the whole cutaway.
 3. **Write it in his way of talking.** Read [commentary.md](commentary.md) first: "you", present tense, small words, cause and result in one breath, one flat short line.
 4. **Check it:** `python3 tools/story_check.py script.txt` (add `--format hide` for hideouts). Fix every FAIL. A WARN needs a reason.
    **Source check, the user insists on it:** list every person, animal, tool and food in the script and write down where it comes from. It must be shown earlier, be bent out of something you already have, or naturally live there. Nobody and nothing appears just because the story needs it. Example table: `stories/shipwreck-storm.md`.
+   **Step check, the user insists on this too:** never jump from a tool to its result. Every problem goes need, make it, use it, result (hook, vine, worm, wait, bite, pull out, cook). One action per picture. If the steps do not fit in 275 words, drop a whole problem instead of skipping steps.
 5. **Title:** `How A [worthless thing] Becomes A [huge thing]` plus one emoji. Both nouns must be things a child can picture.
 6. **Shot plan:** one row per 1.5 to 2 seconds: words / what appears / where the camera flies next. Draw the set as one map first, so the camera can get from each beat to the next.
 7. Show the user title + script + plan. **Render only after a yes.** Say what it costs in hours.
