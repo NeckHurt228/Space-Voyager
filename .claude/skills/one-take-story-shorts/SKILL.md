@@ -23,7 +23,7 @@ Numbers and what was *not* verified: `evidence.md`. Camera, captions and look: `
 | Work for us | Heavy | Light |
 | Use it when | Default. The topic has a rival and something to build | The topic has a scary enemy and a silly hiding place |
 
-Tell the user this trade-off honestly. On Davee3D the hideouts lost views with almost every upload, but on other channels they did very well in December 2026 (26.5M, 4.8M, 3.3M, 2.1M, 1.5M, see `stories/topics.md`). So both formats are alive, and a hideout is far less work. What matters is a strong enemy or a rule being broken.
+Tell the user this trade-off honestly. On Davee3D the hideouts lost views with almost every upload, but on other channels they did very well in December 2026 (26.5M, 4.8M, 3.3M, 2.1M, 1.5M, see `stories/topics.md`). But two channels that only make "how to hide in X" have a median of 9K and 28K with one hit each, so a hideout alone is a lottery ticket. Breaking a rule under a teacher's or parent's nose repeats far better (9 of 12 over 1M). Numbers: `stories/channel-idea.md`.
 
 ## Format 1: "How X Becomes Y" (200 to 275 words, 59 to 73 s)
 | Beat | Starts at (four timed videos) | Words | Job | Pattern |

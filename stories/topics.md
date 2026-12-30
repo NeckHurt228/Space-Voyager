@@ -3,6 +3,8 @@
 Checked on 30 December 2026 with one vidIQ search: English Shorts from the last month with 300K+ views, 74 results.
 24 thumbnails were looked at, no videos were watched. It only shows winners, so it does not tell how many copies failed.
 
+**Correction, same day:** a look at whole channels shows that 3, 4, 5, 7 and 9 rest on single lucky hits. "How to hide in X" channels have a median of 9K to 28K, and "dig out of prison with a spoon" and "school bus against zombies" already got only about 30K. Number 1 is the safest. See `channel-idea.md`.
+
 | # | Our topic | Proof (views, views per hour now, channel size) | Work |
 |---|---|---|---|
 | 1 | How To Secretly Play GTA 6 In The Army Barracks | [play games in class](https://www.youtube.com/shorts/QDDGx7Md474) 26.5M, 48,400/h, 36.6K subs | light, one room |
