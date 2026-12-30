@@ -141,7 +141,7 @@ if SHOT == 3:
 if SHOT == 4:
     hide(bx); T_, TU, G_, H_, LID = tank(); TP = (.62, .10); T_.location = (TP[0], TP[1], 0); T_.rotation_euler[2] = math.radians(-30); CUTG = 42; SIGN = 74; hide(sg)
     kid.parent = H_; KZ = -.80; kid.location = (0, 0, KZ - .85); kid.rotation_euler = (0, 0, math.radians(6)); KH.rotation_euler[2] = math.radians(0); kid.scale = (.92,) * 3
-    HK = emp((0, 0, 0), 0, kid, s=1.21); KGEAR = [load("sgt_" + n_, m_, HK) for n_, m_ in (("helmet", "camoh"), ("strap", "web"))]; chinstrap(KGEAR[1], KID, KTOP - .150, 1.21); [setattr(o, "hide_render", True) for k_, o in KID.ob.items() if k_.startswith("hair")]
+    HK = emp((0, 0, 0), 0, kid, s=1.21); KGEAR = [load("sgt_" + n_, m_, HK) for n_, m_ in (("helmet", "camoh"), ("strap", "web"))]; webstrap(KGEAR[1], KID, KTOP - .150, 1.21, -.052); [setattr(o, "hide_render", True) for k_, o in KID.ob.items() if k_.startswith("hair")]
     peek = PO(**UPA(.12, .90, .02), spine=(0, 0, 0), head=(-10, 0, 0), face=FC["grin"]); yes = PO(**UPA(.34, .90), spine=(-10, 0, 0), head=(-14, 0, 0), face=FC["laugh"]); pump = PO(yes, hR=(.30, .16, .52), gR="fist", gL="fist", fR=(0, .1, 1), spine=(-2, 8, 8), head=(-4, 6, 4)); pump2 = PO(yes, hL=(.30, .16, .52), gR="fist", gL="fist", spine=(-2, -8, -8), head=(-4, -6, -4)); boss = PO(**SAL, hL=(.55, .30, -.40), eL=(1, -.4, 0), fL=(-.2, .8, -.5), mL=(0, 0, -1), spine=(-8, 0, -4), head=(-4, 0, -10), eye=(-8, -2), face=FC["grin"]); lol = PO(boss, hR=(.80, .52, .02), eR=(.2, -.6, -1), fR=(.80, .60, 0), mR=(0, 0, -1), gR="point", hL=(-.12, .30, -.42), eL=(1, -.3, -.2), fL=(-.9, .1, -.1), mL=(-.1, -1, 0), gL="relax", spine=(12, 0, -14), head=(6, 0, -20), eye=(-10, 0), face=FC["laugh"]); lol2 = PO(lol, spine=(4, 5, -10), head=(-10, 4, -18))
     PLAY.append((KID, [(1, 0, peek), (8, 5, yes), (16, 4, pump), (20, 4, pump2), (24, 4, pump), (29, 5, boss), (CUTG + 12, 4, lol), (CUTG + 18, 4, lol2), (CUTG + 23, 4, lol), (SIGN + 2, 4, lol2), (SIGN + 8, 4, lol), (SIGN + 14, 4, lol2)], dict(blinks=(14, 34, 60), seed=6.1, fixed=FIXK + [(HK, "head", (0, -.052, KTOP - .150), None)])))
     rk(LID, 0, [(1, 0), (5, 0), (9, 118), (11, 108), (13, 112), (F_, 112)]); lk(kid, 2, [(1, KZ - .85), (7, KZ - .85), (12, KZ + .10), (15, KZ), (18, KZ + .03), (21, KZ), (F_, KZ)]); rk(KH, 0, [(1, k0), (12, k0 - 10), (20, k0), (F_, k0)]); rk(KH, 2, [(1, 0), (22, 10), (36, 0), (CUTG, -26), (F_, -30)])
@@ -176,6 +176,7 @@ if OFF:                                  # part 5 starts at frame OFF + 1 of the
 for H_u, mv_, kw_ in PLAY: act.play(H_u, mv_, F_, off=OFF, nout=NOUT, **kw_)          # keyed last, straight into this part's own frame numbers
 finish_people(NOUT, .55, 1.5) if SHOT != 4 else ([setattr(o_, "hide_render", False) for o_ in LOW], GEAR.extend(KGEAR), finish_people(NOUT, .50, 1.6, fillc=(1., .86, .80), rimc=(1., .80, .62)))
 if not a.get("allplants"): off_camera(SCENERY, range(1, NOUT + 1), cam, SUN[2])
+exec(compile(open(os.path.join(HERE, "zoom.py")).read(), "zoom.py", "exec"))
 sb.finish(bloom=.10, vignette=0, grain=0, haze=.20, haze_color="#F3CFC4" if SHOT == 4 else "#CDE4F8", haze_start=9, haze_depth=60)
 if a.get("tracks"):
     T = []; last = {}

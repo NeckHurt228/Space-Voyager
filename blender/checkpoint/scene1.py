@@ -89,6 +89,7 @@ for f in range(1, F_ + 1):
 for c in curves(cam):
     for k_ in c.keyframe_points: k_.interpolation = "CONSTANT"
 if not a.get("allplants"): off_camera(SCENERY, range(1, 85))
+exec(compile(open(os.path.join(HERE, "zoom.py")).read(), "zoom.py", "exec"))
 sb.finish(bloom=.10, vignette=0, grain=0, haze=.20, haze_color="#CDE4F8", haze_start=9, haze_depth=60)
 # ---------------------------------------------------------------- tracks for the 2D layer
 if a.get("tracks"):

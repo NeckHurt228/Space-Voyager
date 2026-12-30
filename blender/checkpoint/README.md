@@ -69,3 +69,15 @@ Both files are used by `people.py` on their own. The first render of a shot work
 
 Traps: a strong sunset burns a bright red shirt to one flat colour, so shots 4 and 5 use a deeper red (`TEE` in `cast.py`).
 `off_camera()` in `world.py` leaves out scenery that a frame neither shows nor gets a shadow from. That pays for the new characters.
+
+## The guard's face (`sgt()` in `cast.py`, plus `looks.py`)
+
+| Part | Where | What it does |
+|---|---|---|
+| Moustache | `tash()` in `looks.py` | solid locks laid on the skin and tied to the upper lip, so it moves with every word. `reach` = width, `droop` = how far the ends hang |
+| Stubble, creases | `stubble()`, `creases()` | painted into the skin colour, no extra geometry |
+| Helmet strap | `webstrap()` in `people.py` | flat webbing laid over the cheeks and under the chin of whoever wears it. The modelled strap had one end floating behind the neck |
+| Stronger acting | `face_gain` in `cast.py` | 1.2 = every expression 20 % stronger. A thick brow and moustache need it to read on a phone |
+| Close-up test | `zoom.py` | `--arg zoom=sgt` or `zoom=kid` keeps the camera where it is and zooms on that face. Check faces this way before a long render |
+
+Trap: a happy face needs `browInnerUp` high (.75 or more). With the boy's low brows he looked annoyed while smiling.

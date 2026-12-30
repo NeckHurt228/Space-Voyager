@@ -25,13 +25,22 @@ def bump(nt, b, h, k, dist, prev=None):
     nt.links.new(n.outputs[0], b.inputs["Normal"]); return n.outputs[0]
 def nmap(nt, b, img, k=1.): n = nt.nodes.new("ShaderNodeNormalMap"); n.inputs[0].default_value = k; nt.links.new(tex(nt, img, True).outputs[0], n.inputs[1]); nt.links.new(n.outputs[0], b.inputs["Normal"]); return n.outputs[0]
 def setp(b, **k): [setattr(b.inputs[n.replace("_", " ")], "default_value", v) for n, v in k.items()]
-def skin(img, tint="#FFFFFF", sat=1.05, val=1., rough=.46, spec=.35, blush="#FF8A78"):
+def skin(img, tint="#FFFFFF", sat=1.05, val=1., rough=.46, spec=.35, blush="#FF8A78", edge=("#D9583A", .45), beard=None, pore=.05):
     """smooth skin: the photo texture, a warm edge and a soft sheen"""
-    m, nt, b = nodes("Skin"); c = tex(nt, img).outputs[0]; h = nt.nodes.new("ShaderNodeHueSaturation"); h.inputs["Saturation"].default_value = sat; h.inputs["Value"].default_value = val; nt.links.new(c, h.inputs["Color"]); c = mix(nt, 1., h.outputs[0], tint, "MULTIPLY"); lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = .35; c = mix(nt, rng(nt, lw.outputs["Facing"], .2, 1., 0, .45), c, "#D9583A", "SOFT_LIGHT"); bl = nt.nodes.new("ShaderNodeAttribute"); bl.attribute_name = "blush"; c = mix(nt, bl.outputs["Fac"], c, mix(nt, 1., c, blush, "MULTIPLY")); nt.links.new(c, b.inputs["Base Color"]); setp(b, Roughness=rough, Specular_IOR_Level=spec); bump(nt, b, noise(nt, rest(nt), 260, 2), .05, .001); return m
+    m, nt, b = nodes("Skin"); c = tex(nt, img).outputs[0]; h = nt.nodes.new("ShaderNodeHueSaturation"); h.inputs["Saturation"].default_value = sat; h.inputs["Value"].default_value = val; nt.links.new(c, h.inputs["Color"]); c = mix(nt, 1., h.outputs[0], tint, "MULTIPLY"); lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = .35; c = mix(nt, rng(nt, lw.outputs["Facing"], .2, 1., 0, edge[1]), c, edge[0], "SOFT_LIGHT"); at = lambda n: (lambda q: (setattr(q, "attribute_name", n), q.outputs["Fac"])[1])(nt.nodes.new("ShaderNodeAttribute")); bl = nt.nodes.new("ShaderNodeAttribute"); bl.attribute_name = "blush"; c = mix(nt, bl.outputs["Fac"], c, mix(nt, 1., c, blush, "MULTIPLY"))
+    if beard:      # a grown man: darker folds, lighter ridges, stubble that breaks up into dots
+        c = mix(nt, rng(nt, at("fold"), 0, 1, 0, .85), c, mix(nt, 1., c, "#7E4A38", "MULTIPLY")); c = mix(nt, rng(nt, at("ridge"), 0, 1, 0, .30), c, "#E8B48A", "SOFT_LIGHT"); dots = rng(nt, noise(nt, rest(nt), 620, 1), .38, .62, .45, 1.); m2 = nt.nodes.new("ShaderNodeMath"); m2.operation = "MULTIPLY"; nt.links.new(at("stubble"), m2.inputs[0]); nt.links.new(dots, m2.inputs[1]); c = mix(nt, rng(nt, m2.outputs[0], 0, 1, 0, .62), c, beard)
+    nt.links.new(c, b.inputs["Base Color"]); setp(b, Roughness=rough, Specular_IOR_Level=spec); bump(nt, b, noise(nt, rest(nt), 260, 2), pore, .001); return m
 def cutout(img, tint=None, rough=.5, lo=.35, gain=1., name="Hair"):
     m, nt, b = nodes(name); t = tex(nt, img); c = t.outputs[0]
     if tint: c = mix(nt, 1., c, tint, "MULTIPLY"); h = nt.nodes.new("ShaderNodeHueSaturation"); h.inputs["Value"].default_value = gain; nt.links.new(c, h.inputs["Color"]); c = h.outputs[0]
     nt.links.new(c, b.inputs["Base Color"]); g = nt.nodes.new("ShaderNodeMath"); g.operation = "GREATER_THAN"; g.inputs[1].default_value = lo; nt.links.new(t.outputs[1], g.inputs[0]); nt.links.new(g.outputs[0], b.inputs["Alpha"]); setp(b, Roughness=rough, Specular_IOR_Level=.4); return m
+def short_hair(img):
+    """clipped hair: dark brown-black, matte, with fine speckle"""
+    m, nt, b = nodes("Clipped"); t = tex(nt, img); g = nt.nodes.new("ShaderNodeMath"); g.operation = "GREATER_THAN"; g.inputs[1].default_value = .3; nt.links.new(t.outputs[1], g.inputs[0]); nt.links.new(g.outputs[0], b.inputs["Alpha"]); nt.links.new(mix(nt, rng(nt, noise(nt, rest(nt), 420, 2), .35, .7), "#140D09", "#3A281D"), b.inputs["Base Color"]); setp(b, Roughness=.95, Specular_IOR_Level=.05); return m
+def bristle(a_, b_):
+    """thick brows: dark with lighter single hairs along the brow"""
+    m, nt, b = nodes("Bristle"); uv = nt.nodes.new("ShaderNodeUVMap"); n = noise(nt, uv.outputs[0], 1., 2., .6, (26, 120, 1)); nt.links.new(mix(nt, rng(nt, n, .42, .72), a_, b_), b.inputs["Base Color"]); bump(nt, b, n, .5, .0015); setp(b, Roughness=.8, Specular_IOR_Level=.12); return m
 def plaincut(img, col, lo):
     """one flat colour, cut to the shape of the picture (brows, lashes)"""
     m, nt, b = nodes("Brow"); t = tex(nt, img); g = nt.nodes.new("ShaderNodeMath"); g.operation = "GREATER_THAN"; g.inputs[1].default_value = lo; nt.links.new(t.outputs[1], g.inputs[0]); nt.links.new(g.outputs[0], b.inputs["Alpha"]); b.inputs["Base Color"].default_value = kit.rgb(col); setp(b, Roughness=.75, Specular_IOR_Level=.2); return m
@@ -76,9 +85,9 @@ def camo(cols, s=9., dye=None, nm=None, k=1.):
         o = nt.nodes.new("ShaderNodeMapping"); o.inputs["Location"].default_value = (i * 7.3, i * 3.1, i * 5.7); nt.links.new(mp.outputs[0], o.inputs[0]); c = mix(nt, rng(nt, noise(nt, o.outputs[0], s * q, 3.2, .52), th, th + .01), c, col)
     if dye: t = tex(nt, dye, True); c = mix(nt, .85, c, rng(nt, t.outputs[0], .35, .92, .30, 1.0), "MULTIPLY")
     nt.links.new(c, b.inputs["Base Color"]); setp(b, Roughness=.88, Specular_IOR_Level=.2, Sheen_Weight=.12); p = nmap(nt, b, nm, k) if nm else None; folds(nt, b, co, .45, True, p); return m
-def eyes(col):
+def eyes(col, sat=1., val=1.):
     """eyeball and iris; the clear shell over them is cut away by the picture's own transparency"""
-    m, nt, b = nodes("Eyes"); t = tex(nt, f"eyes_{col}.png"); gm = nt.nodes.new("ShaderNodeGamma"); gm.inputs[1].default_value = 1.55; nt.links.new(t.outputs[0], gm.inputs[0]); nt.links.new(mix(nt, 1., gm.outputs[0], (2.1, 1.98, 1.85, 1), "MULTIPLY"), b.inputs["Base Color"]); g = nt.nodes.new("ShaderNodeMath"); g.operation = "GREATER_THAN"; g.inputs[1].default_value = .5; nt.links.new(t.outputs[1], g.inputs[0]); nt.links.new(g.outputs[0], b.inputs["Alpha"]); setp(b, Roughness=.07, Specular_IOR_Level=.55); return m
+    m, nt, b = nodes("Eyes"); t = tex(nt, f"eyes_{col}.png"); gm = nt.nodes.new("ShaderNodeGamma"); gm.inputs[1].default_value = 1.55; hs = nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = sat; hs.inputs["Value"].default_value = val; nt.links.new(t.outputs[0], hs.inputs["Color"]); nt.links.new(hs.outputs[0], gm.inputs[0]); nt.links.new(mix(nt, 1., gm.outputs[0], (2.1, 1.98, 1.85, 1), "MULTIPLY"), b.inputs["Base Color"]); g = nt.nodes.new("ShaderNodeMath"); g.operation = "GREATER_THAN"; g.inputs[1].default_value = .5; nt.links.new(t.outputs[1], g.inputs[0]); nt.links.new(g.outputs[0], b.inputs["Alpha"]); setp(b, Roughness=.07, Specular_IOR_Level=.55); return m
 def comp(pos, faces):
     """which separate piece of cloth each vertex belongs to"""
     par = list(range(len(pos)))
@@ -102,12 +111,12 @@ def kid(parent, scale=1.036):
     return Human("kid", V, skin("skin_young_caucasian_male.jpg", "#FFF1E6"), list(mats), mats, parent, scale, face_gain=.86, solid=SOL)
 def sgt(parent, scale=.95):
     """the guard: big, square-jawed, camo field jacket and trousers, desert boots"""
-    V = mh.shape({"head/head-square": .75, "chin/chin-width-incr": .55, "chin/chin-prominent-incr": .5, "chin/chin-jaw-drop-incr": .25, "nose/nose-scale-horiz-incr": .3, "eyebrows/eyebrows-trans-down": .35, "neck/neck-scale-horiz-incr": .45, **sym({("cheek", "cheek-bones-incr"): .4, ("eyes", "eye-scale-incr"): .60})}, sex="male", age=.60, muscle=.92, weight=.62, height=.62, prop=.9, race=dict(caucasian=.45, african=.55))
+    V = mh.shape({"head/head-square": 1., "head/head-scale-horiz-incr": .18, "chin/chin-width-incr": 1., "chin/chin-prominent-incr": .75, "chin/chin-height-incr": .30, "chin/chin-jaw-drop-incr": .30, "chin/chin-bones-incr": .6, "chin/chin-cleft-incr": .7, "nose/nose-scale-horiz-incr": .55, "nose/nose-hump-incr": .35, "nose/nose-volume-incr": .30, "eyebrows/eyebrows-trans-down": .20, "eyebrows/eyebrows-trans-forward": .55, "mouth/mouth-laugh-lines-in": .5, "neck/neck-scale-horiz-incr": .70, **sym({("cheek", "cheek-bones-incr"): .8, ("eyes", "eye-scale-incr"): .95, ("eyes", "eye-bag-incr"): .3})}, sex="male", age=.60, muscle=.92, weight=.62, height=.62, prop=.9, race=dict(caucasian=.45, african=.55))
     T = "outfit_male_casualsuit05"
     def cloth(pos, faces):
         r = comp(pos, faces); ks = np.unique(r); z = {k: pos[r == k][:, 2].mean() for k in ks}; w = {k: np.ptp(pos[r == k][:, 0]) for k in ks}; low = min(z, key=z.get); jk = max(w, key=w.get); return [0 if r[f[0]] == jk else (1 if r[f[0]] == low else 2) for f in faces]
     def boot(pos, faces): return [0 if pos[list(f), 2].mean() > .03 else 1 for f in faces]
     cm = lambda: camo(CAMO, 9., T + "_dye.jpg", T + "_normal.jpg", 1.)
-    mats = {T: ([cm(), cm(), plain("Under", "#4B5136", .85, .2, .5)], cloth), "shoes_shoes03": ([plain("Boot", "#8A6B43", .7, .3, .4), plain("BootSole", "#2A2622", .7)], boot), "hair_short04": cutout("hair_short04_dye.png", "#17130F", .6, .3), "eyebrows_eyebrow001": flat("Brow", "#17100B"), "eyelashes_eyelashes01": flat("Lash", "#120C08"), "eyes_high-poly": eyes("brown"), "teeth_teeth_base": ([tooth("#D9CBB4", .04), plain("Gum", "#B9545A", .4)], gums), "tongue_tongue01": plain("Tongue", "#C9525A", .35)}
-    SOL = {"eyebrows_eyebrow001": dict(img="eyebrows_eyebrow001.png", r=6, th=.26), "eyelashes_eyelashes01": dict(img="eyelashes_eyelashes01.png", r=8, th=.24, lift=.0005, upper=True)}
-    return Human("sgt", V, skin("skin_middleage_african_male.jpg", "#FFE9D6", 1.05, 1.85, .46, .34, "#F0907A"), list(mats), mats, parent, scale, solid=SOL)
+    mats = {T: ([cm(), cm(), plain("Under", "#4B5136", .85, .2, .5)], cloth), "shoes_shoes03": ([plain("Boot", "#8A6B43", .7, .3, .4), plain("BootSole", "#2A2622", .7)], boot), "hair_short04": short_hair("hair_short04_dye.png"), "eyebrows_eyebrow009": bristle("#120B07", "#45301F"), "eyelashes_eyelashes01": flat("Lash", "#120C08"), "eyes_high-poly": eyes("brownlight", 1.25, 1.05), "teeth_teeth_base": ([tooth("#D9CBB4", .04), plain("Gum", "#B9545A", .4)], gums), "tongue_tongue01": plain("Tongue", "#C9525A", .35)}
+    SOL = {"eyebrows_eyebrow009": dict(img="eyebrows_eyebrow009.png", r=8, th=.17, lift=.0055), "eyelashes_eyelashes01": dict(img="eyelashes_eyelashes01.png", r=8, th=.24, lift=.0005, upper=True)}
+    return Human("sgt", V, skin("skin_middleage_african_male.jpg", "#FFF0D6", .82, 1.92, .50, .36, "#F2A08C", edge=("#C98A5E", .30), beard="#2A1D17", pore=.16), list(mats), mats, parent, scale, face_gain=1.2, solid=SOL)

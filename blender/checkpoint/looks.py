@@ -88,3 +88,56 @@ def castlight(objs, skin, fill=.55, rim=1.5, fillc=(1., .95, .90), rimc=(1., .96
     for n, e, c, d, sp, col in (("CastFill", fill, fillc, (.25, -4., 1.1), .8, cols[0]), ("CastRim", rim, rimc, (2.6, 3.4, 2.9), .3, cols[1])):
         l = bpy.data.lights.new(n, "SUN"); l.energy = e; l.color = c; l.angle = math.radians(12); l.use_shadow = False; l.specular_factor = sp; o = bpy.data.objects.new(n, l); sc.collection.objects.link(o); o.rotation_euler = Vector(d).to_track_quat("Z", "Y").to_euler(); o.light_linking.receiver_collection = col; out.append(o)
     return out
+# ---------------------------------------------------------------- a grown man's face: moustache, stubble, creases
+def marks(H):
+    """places on the resting face, measured from the mesh and its face controls (metres, character space)"""
+    o = H.ob["body"]; V = np.array([v.co[:] for v in o.data.vertices]); K = o.data.shape_keys.key_blocks; key = lambda n: (lambda a: (K[n].data.foreach_get("co", a), a.reshape(-1, 3) - V)[1])(np.empty(len(V) * 3, "f4")) if n in K else np.zeros_like(V)
+    hd = V[:, 2] > H.h["head"][2] - .075 * H.height; jaw = np.linalg.norm(key("jawOpen"), axis=1); jaw /= jaw.max(); nose = V[hd][V[hd][:, 1].argmin()]; mid = hd & (abs(V[:, 0]) < .006) & (V[:, 1] < nose[1] + .035) & (V[:, 2] < nose[2])
+    up = mid & (jaw < .3); lip = float(V[up][:, 2].min()); z_ = np.linspace(lip + .003, nose[2] - .004, 24); prof = np.array([V[up][np.argsort(abs(V[up][:, 2] - z))[:3], 1].min() for z in z_]); base = float(z_[prof.argmax()])      # deepest place between nose and lip
+    sm = np.linalg.norm(key("mouthSmileLeft"), axis=1); near = hd & (abs(V[:, 2] - lip) < .012) & (V[:, 0] > .01); c = V[near][(sm[near] * 1.).argmax()]
+    lv = hd & (abs(V[:, 2] - lip) < .008) & (V[:, 1] < nose[1] + .06); a_, b_ = V[lv & (jaw < .25)], V[lv & (jaw > .5)]; gap = np.linalg.norm(a_[:, None] - b_[None], axis=2).min(1); half = float(abs(a_[gap < .0045][:, 0]).max()); print("mouth half width %.3f, lip %.3f, under nose %.3f" % (half, lip, base))      # the corner = the last place where upper and lower lip touch
+    return dict(V=V, key=key, jaw=jaw, nose=nose, lip=lip, base=base, half=half, smile=c, head=hd, names=[k.name for k in K][1:])
+def tube(pts, nr, w, r, ro=0., thick=.30, K=5):
+    """one lock: a tapered, rounded strip along pts. Returns points, normals, uv, shade, faces"""
+    M = len(pts); tan = np.gradient(pts, axis=0); tan /= np.linalg.norm(tan, axis=1, keepdims=True); no = nr - tan * (nr * tan).sum(1, keepdims=True); no /= np.linalg.norm(no, axis=1, keepdims=True); bi = np.cross(tan, no); c_ = r.uniform(.78, 1.16); v, n_, uv, sh = [], [], [], []
+    for j in range(M):
+        t = j / (M - 1); wj = w * (min(1, .55 + 1.9 * t) * (1 - t ** 2.6) ** .8 + .02); B_ = bi[j] * math.cos(ro) + no[j] * math.sin(ro); N_ = no[j] * math.cos(ro) - bi[j] * math.sin(ro)
+        for i in range(K): e = 2 * i / (K - 1) - 1; v.append(pts[j] + B_ * wj * .5 * e + N_ * wj * (thick * (1 - e * e) - .10)); uv.append((c_ * 7 + i / (K - 1), t)); sh.append(c_ * (.56 + .5 * min(1, t * 1.7)) * (1 - .22 * e * e)); m_ = N_ + B_ * e * .75 + nr[j] * .4; n_.append(m_ / np.linalg.norm(m_))
+    return v, n_, uv, sh, [(j * K + i, j * K + i + 1, (j + 1) * K + i + 1, (j + 1) * K + i) for j in range(M - 1) for i in range(K - 1)]
+def tash(H, mat, rows=5, n=15, reach=1.22, long=.024, wid=.0072, droop=.008, bulk=.0060, seed=5):
+    """a thick sergeant's moustache. The hairs start under the nose, run outwards over the upper lip and droop past the corners of the mouth. Every point is tied to the skin of the upper lip, so it talks and shouts along"""
+    import mathutils
+    m = marks(H); r = np.random.default_rng(seed); V = m["V"]; ok = np.where(m["head"] & (m["jaw"] < .32) & (V[:, 1] < m["nose"][1] + .075) & (V[:, 2] < m["nose"][2] + .012) & (V[:, 2] > m["lip"] - .030))[0]; P = V[ok]; hw = m["half"] * reach; top, lip = m["base"] + .0035, m["lip"]
+    me = H.ob["body"].data; from mathutils.bvhtree import BVHTree; bvh = BVHTree.FromPolygons(V.tolist(), [tuple(p.vertices) for p in me.polygons]); y0 = m["nose"][1] - .10
+    def skin_at(x, z):
+        z = max(z, lip + .0012) if abs(x) < m["half"] else z; q, no = [], np.zeros(3)
+        for dx, dz in ((0, 0), (.005, 0), (-.005, 0), (0, .004), (0, -.004)):      # the skin seen from the front, slightly evened out
+            h, n_, _, _ = bvh.ray_cast((x + dx, y0, max(z + dz, lip + .0012) if abs(x) < m["half"] else z + dz), (0, 1, 0), .30)
+            if h: q.append(h[1]); no += np.array(n_) * (1 if n_[1] < 0 else -1)
+        return np.array([x, .5 * q[0] + .5 * float(np.mean(q)), z]), no / np.linalg.norm(no)
+    A = [[], [], [], [], []]; path = []
+    for row in range(rows):                                                        # lowest row first, the upper ones lie on top
+        g = 1 - row / (rows - 1)                                                   # 1 = at the lip, 0 = under the nose
+        for s in (-1, 1):
+            for i in range(n):
+                u = (i + r.uniform(.2, .8)) / n; x = .0012 + (hw - .010) * u ** .95 * (1 - .10 * (1 - g)); z = top + (lip + .0045 - top) * g - droop * u ** 2.2 * .75 + r.normal(0, .0005); an = math.radians(62 - 44 * u + r.normal(0, 6)); L = long * r.uniform(.85, 1.15) * (.80 + .35 * math.sin(math.pi * min(1, u * 1.1))); q = np.array([x, z]); pts, nr = [], []
+                for j in range(7):
+                    t = j / 6; loc, no = skin_at(s * q[0], q[1]); lay = bulk * (.22 + .78 * (row / (rows - 1))) * math.sin(math.pi * min(1, .20 + .75 * t)) + .0010; pts.append(loc + no * lay); nr.append(no); path.append(loc); ang = an * (1 - .35 * t) + math.radians(26) * t * u; q = q + np.array([math.cos(ang), -math.sin(ang)]) * L / 6
+                v, n_, uv, sh, f = tube(np.array(pts), np.array(nr), wid * r.uniform(.8, 1.2), r, r.normal(0, .18)); o = len(A[0]); A[0] += v; A[1] += n_; A[2] += uv; A[3] += sh; A[4] += [tuple(k + o for k in q_) for q_ in f]
+    v, nn, uv, sh = (np.array(x) for x in A[:4]); path = np.repeat(np.array(path), 5, 0); t = mathutils.kdtree.KDTree(len(P)); [t.insert(p, i) for i, p in enumerate(P.tolist())]; t.balance(); ix = np.zeros((len(v), 6), int); w = np.zeros((len(v), 6))
+    for i, p in enumerate(path.tolist()):
+        for k, (_, j, d) in enumerate(t.find_n(p, 6)): ix[i, k] = ok[j]; w[i, k] = 1 / (d + .002)
+    w /= w.sum(1, keepdims=True); D = {}
+    for k in m["names"]: d = (m["key"](k)[ix] * w[..., None]).sum(1) * 10 / H.scale; D[k] = np.stack([d[:, 0], d[:, 2], -d[:, 1]], 1).astype("f4")      # back to MakeHuman axes
+    W = np.zeros((len(v), len(H.order)), "f4"); W[:, H.order.index("head")] = 1; o = H.mesh("tash", v, A[4], uv[np.array(A[4]).ravel()], [mat], None, W, D, 0); o.data.attributes.new("shade", "FLOAT", "POINT").data.foreach_set("value", sh.astype("f4")); o.data.normals_split_custom_set_from_vertices(nn.tolist()); H.ob["tash"] = o; return o
+def creases(H, k=1.):
+    """painted-in depth: folds get darker, ridges lighter. Gives a face its lines at phone size"""
+    me = H.ob["body"].data; V = np.array([v.co[:] for v in me.vertices]); N = np.array([v.normal[:] for v in me.vertices]); E = np.array([e.vertices[:] for e in me.edges]); n = len(V); deg = np.maximum(1, np.bincount(E.ravel(), minlength=n)); avg = lambda x: (np.bincount(E[:, 0], x[E[:, 1]], n) + np.bincount(E[:, 1], x[E[:, 0]], n)) / deg; X = V.copy(); f = np.zeros(n)
+    for step in range(1, 9):
+        X = np.stack([avg(X[:, j]) for j in range(3)], 1)
+        if step in (1, 3, 8): d = ((X - V) * N).sum(1); f += d / {1: .0010, 3: .0022, 8: .0046}[step] / 3
+    f = .5 * f + .5 * avg(f); hd = np.clip((V[:, 2] - H.h["neck01"][2]) / .03, 0, 1); f *= hd; me.attributes.new("fold", "FLOAT", "POINT").data.foreach_set("value", np.clip(f * k, 0, 1).astype("f4")); me.attributes.new("ridge", "FLOAT", "POINT").data.foreach_set("value", np.clip(-f * k, 0, 1).astype("f4")); return f
+def stubble(H):
+    """where a beard would grow: jaw, chin, upper lip"""
+    m = marks(H); V = m["V"]; ss = lambda x, a, b: (lambda q: q * q * (3 - 2 * q))(np.clip((x - a) / (b - a), 0, 1)); ear = V[m["head"]][abs(V[m["head"]][:, 0]).argmax()]; back = np.clip((V[:, 1] - m["nose"][1] - .02) / (ear[1] - m["nose"][1] - .03), 0, 1); line = m["base"] + .001 - .004 * np.sin(back * math.pi) + (ear[2] + .010 - m["base"]) * back ** 1.7
+    f = ss(line - V[:, 2], -.004, .012) * ss(V[:, 2], m["lip"] - .115, m["lip"] - .070) * ss(ear[1] - V[:, 1], -.004, .016); mouth = ss(np.sqrt((V[:, 0] / (m["half"] * 1.02)) ** 2 + ((V[:, 2] - m["lip"]) / .0105) ** 2), .85, 1.2); front = V[:, 1] < m["nose"][1] + .05; f *= np.where(front, mouth, 1); H.ob["body"].data.attributes.new("stubble", "FLOAT", "POINT").data.foreach_set("value", (f * m["head"]).astype("f4"))
