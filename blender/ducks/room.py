@@ -4,6 +4,7 @@ import models as md
 L, W, H = md.L, md.W, md.H; BH = (.205, .155, .165)
 LIE = Matrix.LocRotScale(Vector((-2.26, .13, .97)), (Matrix.Rotation(rad(40), 3, "X") @ Matrix(((0, 0, 1), (-1, 0, 0), (0, -1, 0)))), None)      # lying in the net: feet left, head right, face turned to the camera
 SLEEP = dict(hip=(0, 0, 0), spine=(22, 0, 0), neck=(4, 0, 14), head=(-8, 6, 34), tL=(.16, .40, .20), tR=(.02, .20, .10), yL=(10, 20), yR=(6, 20), kn=(.5, .2), hL=(.55, .10, -.72), eL=(.6, -.5, 0), fL=(.3, -.35, -.9), mL=(-1, .2, 0), gL="relax", hR=(-.18, .40, -.30), eR=(1, -.2, -.5), fR=(-.9, .25, -.1), mR=(-.1, -1, 0), gR="relax", shrug=(.1, .1))
+SHUT = (-91.2, -91.2, -88.6, -88.6)                              # lids of a closed box
 class Room:
     def __init__(s, z=0., par=None, wrap=True, hole=None, open_=(), word="TOYS", low=()):
         """open_ = names of cartons that will be opened later: 'A12' = pallet A, column 1, layer 2 (front row). low = how many layers on pallet A and B"""
@@ -13,7 +14,7 @@ class Room:
             p = md.pallet(s.root); p.location = (px, .62, 0); p.rotation_euler[2] = rad(1.5 if nm == "A" else -2); s.pal[nm] = p
             for k in range(lay):
                 for i in range(2):
-                    c = pr.Carton(BH, card, s.root, (lambda h, z_: md.stamp(h, z_, word)) if (i + k) % 3 != 1 or f"{nm}{i}{k}" in open_ else None); c.root.location = (px - .215 + .43 * i + .006 * math.sin(k * 5 + i), .43 + .008 * math.cos(k * 3 + i * 2), .142 + .336 * k); c.root.rotation_euler[2] = rad(1.6 * math.sin(k * 7 + i * 3)); c.key(1, (0, 0, 0, 0), (0, 0, 0, 0)); s.cart[f"{nm}{i}{k}"] = c
+                    c = pr.Carton(BH, card, s.root, (lambda h, z_: md.stamp(h, z_, word)) if (i + k) % 3 != 1 or f"{nm}{i}{k}" in open_ else None); c.root.location = (px - .215 + .43 * i + .006 * math.sin(k * 5 + i), .43 + .008 * math.cos(k * 3 + i * 2), .142 + .336 * k); c.root.rotation_euler[2] = rad(1.6 * math.sin(k * 7 + i * 3)); c.key(1, (0, 0, 0, 0), SHUT); s.cart[f"{nm}{i}{k}"] = c
                     solid.box((px - .215 + .43 * i, .79, .142 + .336 * k + .165), (.205, .165, .165), 0, (0, 0, 1.2 * math.cos(k * 4 + i)))
             if wrap and nm == "B":
                 hw, hd, zt = .455, .365, .142 + .336 * lay; b = md.Bld(); b.grid(lambda u, v: (px + hw * max(-1, min(1, 1.18 * math.copysign(abs(math.cos(u * 6.28318)) ** .22, math.cos(u * 6.28318)))) + .012 * math.sin(v * 31 + u * 40), .61 + hd * max(-1, min(1, 1.18 * math.copysign(abs(math.sin(u * 6.28318)) ** .22, math.sin(u * 6.28318)))) + .008 * math.sin(v * 23 + u * 60), .03 + v * (zt + .02)), 72, 26); s.film = b.obj("Wrap", film, s.root, 0, True); s.film.visible_shadow = False

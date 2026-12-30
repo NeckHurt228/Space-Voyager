@@ -155,6 +155,14 @@ def perform(H, beats, fix=None, blinks=(), seed=0., life=1., cloth_on=True, fold
     hold(H.root)
     if cloth_on and a.get("cloth", "1") != "0": H.ob["cloth"] = cloth.dress(H, "outfit_male_casualsuit04", 0, range(1, NF + 1), os.path.join(CACHE, folder))
 def local(H, p): return np.array(H.M.inverted() @ Vector(np.asarray(p, float).tolist()))          # a place in the world, seen from the person
+def callout(H, q, k=1., gap=.062):
+    """both hands around the mouth, like calling somebody from far away. The hands follow the head"""
+    if k <= .01: return q
+    q0 = {x: q[x] for x in ("hL", "hR", "fL", "fR", "mL", "mR", "eL", "eR", "gL", "gR")}; q = dict(q); D, X = H.solve(q); ch, hd = D["spine01"], D["head"]; eye = (H.h["eye.L"] + H.h["eye.R"]) / 2; mouth = eye + np.array([0, -.022, -.066])
+    for sd, sg in (("L", 1), ("R", -1)):
+        lo = lambda v: (lambda w: (float(w[0]) * sg, -float(w[1]), float(w[2])))(ch.T @ hd @ np.array(v, float)); q["f" + sd] = lo((sg * .10, -.62, .78)); q["m" + sd] = lo((-sg * .95, -.10, 0)); q["e" + sd] = (1, .1, -.45); q["g" + sd] = (.25, .25, .25, .25, .25, .0)
+    D, X = H.solve(q); at = lambda sg: X["head"] + D["head"] @ (mouth + np.array([sg * gap, -.045, -.010]) - H.h["head"]); q = H.grab(H.grab(q, "L", at(1), .075), "R", at(-1), .075)
+    return {**q, **{x: tuple(lerp(np.array(v, float), np.array(q[x], float), min(1., k)).tolist()) for x, v in q0.items()}}
 def fit_light(*people, fill=.55, rim=1.5):
     al = [o for H in people for o in H.ob.values()]; looks.castlight(al, [o for H in people for k, o in H.ob.items() if k.split("_")[0] in ("body", "eyes", "teeth", "tongue", "eyebrows", "eyelashes")], fill=fill, rim=rim)
 
@@ -215,13 +223,13 @@ def jet(n, f0, f1, p, v, size, spread=.25, seed=2, r0=.03):
     """water sprayed from one place for a while; p and v may be functions of the picture"""
     r = np.random.default_rng(seed); t = r.uniform(f0, f1, n); P = np.array([p(q) if callable(p) else p for q in t], float) + r.normal(0, r0, (n, 3)); V = np.array([v(q) if callable(v) else v for q in t], float); return np.c_[t, P, V + r.normal(0, spread, (n, 3)), r.uniform(*size, n)]
 def water(name, sheets, drops, floor=None, life=(.72, 1.6), voxel=.021, stop=None, g=9.81, drag=.55):
-    """sheets = drops that melt together into threads, drops = single flying drops. floor(x, y, f) -> height where they vanish; stop(P) -> True where something solid ends them"""
+    """sheets = drops that melt together into threads, drops = single flying drops. floor(x, y, f) -> height where they vanish; stop(P, f) -> True where something solid ends them"""
     lag, thick = np.array([0., .010, .021, .034, .049]), np.array([1., .92, .78, .60, .42]); out = []
     def fl(L, lf):
         for f in range(1, NF + 1):
             q = (f - L[:, 0]) / 30; dr = np.exp(-drag * np.maximum(q, 0)); p = L[:, 1:3] + L[:, 4:6] * ((1 - dr) / drag)[:, None]; z = L[:, 3] + L[:, 6] * q - .5 * g * q * q; P = np.c_[p, z]; live = (q > 0) & (q < lf)
             if floor is not None: live &= z > floor(p[:, 0], p[:, 1], f) - .04
-            if stop is not None: live &= ~stop(P)
+            if stop is not None: live &= ~stop(P, f)
             yield f, q, P, np.c_[L[:, 4:6] * dr[:, None], L[:, 6] - g * q], live
     if len(sheets):
         L = np.concatenate(sheets); n = len(L); X = np.zeros((NF, n * 10, 3), "f4")
