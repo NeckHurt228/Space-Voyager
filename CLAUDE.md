@@ -20,3 +20,6 @@ This repo is an editing assistant for military / airsoft POV clip Shorts.
   videos themselves: then deliver a clean cut plus a step-by-step edit guide, not a rendered edit.
 - **Export:** always 1080×1920 or higher (the user is testing whether 720p exports caused 3 posts to stall at
   1.5–3k). Note: the files the user uploads here are often shrunk copies, so never infer their posted resolution from them.
+- **3D story Shorts:** when the user gives a topic (or a title idea) for a 3D animated Short, use the `one-take-story-shorts` skill
+  (`.claude/skills/one-take-story-shorts/`, style of the Davee3D channel). Check every script with `python3 tools/story_check.py`.
+  Show title + script + plan first, render with `blender/checkpoint/` only after the user says yes.
