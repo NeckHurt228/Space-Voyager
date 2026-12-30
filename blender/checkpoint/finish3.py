@@ -98,9 +98,18 @@ def caption(base, t):
     z = 1 + .13 * max(0, 1 - (t - wd[0]) / .12); ft = ImageFont.truetype(FONT, round(80 * u * z * SS)); st = round(9.5 * u * SS); cp = Image.new("RGBA", (W * SS, int(200 * u * SS))); dc = ImageDraw.Draw(cp); c0 = (W * SS / 2, cp.height / 2)
     dc.text((c0[0] + 6 * u * SS, c0[1] + 7 * u * SS), wd[1], font=ft, anchor="mm", fill=(10, 10, 12, 190), stroke_width=st, stroke_fill=(10, 10, 12, 190)); cp = cp.filter(ImageFilter.GaussianBlur(1.2 * u * SS)); dc = ImageDraw.Draw(cp); dc.text(c0, wd[1], font=ft, anchor="mm", fill=(12, 12, 14), stroke_width=st, stroke_fill=(12, 12, 14)); dc.text(c0, wd[1], font=ft, anchor="mm", fill=COL[wd[2]])
     cp = cp.resize((W, cp.height // SS), Image.LANCZOS); base.alpha_composite(cp, (0, int(wd[3] * H - cp.height / 2)))
+def smooth(im):
+    """edge smoothing on the finished picture (FXAA idea): finds stair-steps by brightness and blends along the edge, leaves flat areas and texture alone"""
+    m = cv2.medianBlur(im, 3).astype("i4"); d = m.sum(2) - im.astype("i4").sum(2); lone = (d > 100) & (m.sum(2) > 380) & (m[..., 2] > m[..., 1] - 12)      # single dark specks of needle tips in front of the sky (blue or pink)
+    if lone.any(): im = np.where(lone[..., None], m, im).astype("u1")
+    g = im.astype("f4"); Y = g @ np.array((.299, .587, .114), "f4"); p = cv2.copyMakeBorder(Y, 1, 1, 1, 1, cv2.BORDER_REPLICATE); N_, S_, W_, E_, C_ = p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:], Y; hi = np.maximum.reduce([N_, S_, W_, E_, C_]); lo = np.minimum.reduce([N_, S_, W_, E_, C_]); rng_ = hi - lo; on = rng_ > np.maximum(10, hi * .11)
+    nw, ne, sw, se = p[:-2, :-2], p[:-2, 2:], p[2:, :-2], p[2:, 2:]; dx = -((nw + ne) - (sw + se)); dy = (nw + sw) - (ne + se); red = np.maximum((nw + ne + sw + se) * .03125, 1.); k = 1 / (np.minimum(abs(dx), abs(dy)) + red); dx = np.clip(dx * k, -6, 6); dy = np.clip(dy * k, -6, 6)
+    H, W = Y.shape; ys, xs = np.nonzero(on); dx, dy = dx[ys, xs], dy[ys, xs]; tap = lambda t: cv2.remap(g, (xs + dx * t).astype("f4")[None], (ys + dy * t).astype("f4")[None], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[0] if len(xs) < 32000 else np.concatenate([cv2.remap(g, (xs[i:i + 32000] + dx[i:i + 32000] * t).astype("f4")[None], (ys[i:i + 32000] + dy[i:i + 32000] * t).astype("f4")[None], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[0] for i in range(0, len(xs), 32000)])
+    a_ = .5 * (tap(-1 / 6) + tap(1 / 6)); b_ = .5 * a_ + .25 * (tap(-.5) + tap(.5)); yb = b_ @ np.array((.299, .587, .114), "f4"); bad = (yb < lo[ys, xs]) | (yb > hi[ys, xs]); b_[bad] = a_[bad]; o = im.copy(); o[ys, xs] = np.clip(b_ + .5, 0, 255).astype("u1"); return o
 def frame(s, f, src):
     """s = shot 1..4, f = frame inside the shot from 1, src = uint8 RGB"""
     g = SHOTS[s][0] + f - 1
+    src = smooth(src)
     if s == 1: im = F2.frame(f - 1, whip(src, g)); base = Image.fromarray(im).convert("RGBA")
     else: im = swing(fx_soft(fall(src.astype("f4").copy(), TK[s]["frames"][f - 1]), s, f), s, f); base = Image.fromarray(np.clip(im, 0, 255).astype("u1")).convert("RGBA"); fx_hard(base, s, f)
     caption(base, g / FPS); return np.asarray(base.convert("RGB"))

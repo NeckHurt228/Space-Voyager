@@ -2,7 +2,7 @@
   render_blender.py shots/checkpoint/checkpoint.py --out shots/checkpoint/checkpoint.mp4 --size 1080x1920 --frames 90 --stills 45"""
 import os, math, random
 import numpy as np
-import bpy
+import bpy, bmesh
 import blender_kit as kit
 import style_blocks as sb
 from mathutils import Vector, Matrix
@@ -111,14 +111,14 @@ def load(name, mat, par=None, loc=(0, 0, 0)):
 def emp(loc, rz=0., par=None, rx=0., ry=0., s=1.):
     e = bpy.data.objects.new("E", None); sc.collection.objects.link(e); e.location = loc; e.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(rz)); e.scale = (s, s, s); e.parent = par; return e
 def box(c, h, mat, rz=0., bev=.01, par=None, rx=0., ry=0., name="Box"):
-    bpy.ops.mesh.primitive_cube_add(size=2, location=c, rotation=(math.radians(rx), math.radians(ry), math.radians(rz))); o = bpy.context.object; o.scale = h; bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); o.name = name; o.data.materials.append(mat); o.parent = par
+    me = bpy.data.meshes.new(name); hx, hy, hz_ = h; me.from_pydata([(x * hx, y * hy, z * hz_) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], [], [(0, 1, 3, 2), (2, 3, 7, 6), (6, 7, 5, 4), (4, 5, 1, 0), (2, 6, 4, 0), (7, 3, 1, 5)]); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); o.location = c; o.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(rz)); me.materials.append(mat); o.parent = par
     if bev:
         bm = o.modifiers.new("b", "BEVEL"); bm.width = min(bev, min(h) * .9); bm.segments = 3; bm.limit_method = "ANGLE"
         for p in o.data.polygons: p.use_smooth = True
         o.modifiers.new("wn", "WEIGHTED_NORMAL")
     return o
 def cyl(p, q, r, mat, par=None, r2=None, v=28):
-    p, q = Vector(p), Vector(q); d = q - p; bpy.ops.mesh.primitive_cone_add(vertices=v, radius1=r, radius2=r if r2 is None else r2, depth=d.length, location=(p + q) / 2, rotation=d.to_track_quat("Z", "Y").to_euler()); o = bpy.context.object; o.data.materials.append(mat); o.parent = par
+    p, q = Vector(p), Vector(q); d = q - p; bm_ = bmesh.new(); bmesh.ops.create_cone(bm_, cap_ends=True, cap_tris=False, segments=v, radius1=r, radius2=r if r2 is None else r2, depth=d.length); me = bpy.data.meshes.new("Cone"); bm_.to_mesh(me); bm_.free(); o = bpy.data.objects.new("Cone", me); sc.collection.objects.link(o); o.location = (p + q) / 2; o.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); me.materials.append(mat); o.parent = par
     for f_ in o.data.polygons: f_.use_smooth = len(f_.vertices) == 4 or r2 is not None and len(f_.vertices) < 5
     return o
 def rope(pts, r, mat, par=None):

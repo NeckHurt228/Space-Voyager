@@ -28,7 +28,7 @@ with `--size 1080x1920 --arg tracks=1` and save them as `beat2.mp4`, `p2.mp4`, `
 The boy and the guard are now real rigged people: skeleton, 52 face controls, eyes that look, fingers, fitted clothes. Same story, same set.
 1. `bash get_people_data.sh DIR`, then `export MHDATA=DIR`. It fetches the MakeHuman character data (CC0: free, also for monetised videos, no credit needed).
 2. `sculpt.py` is still needed for the sandbag, helmet and vest meshes. `poses.py` and `poses3.py` are not.
-3. `final.sh` renders all five clips from `scene1.py` and `scene3.py` (about 50 minutes on 4 cores), then `finish3.py` and `sound3.py` as before.
+3. `final.sh` renders all five clips from `scene1.py` and `scene3.py` (about 40 to 50 minutes on 4 cores), then `finish3.py` and `sound3.py` as before.
 
 | File | What it does |
 |---|---|
@@ -39,3 +39,18 @@ The boy and the guard are now real rigged people: skeleton, 52 face controls, ey
 | `people.py` | puts both into the set with helmet, vest and clipboard, and holds the library of faces and arm poses |
 
 Trap: Blender 5.2 switches every new shape key on (value 1). `human.py` sets them to 0; without that all 52 expressions play at once.
+
+## The world (`world.py`)
+The army base around the characters: guard hut, watchtower, tents, forest, meadow, hills, sky. It replaces the simple set inside `checkpoint.py`.
+1. `bash get_world_textures.sh` makes the `tex` folder (real photos of branches, bark, grass and soil from the MIT-licensed ez-tree kit).
+2. `scene1.py` and `scene3.py` load `world.py` on their own. Nothing else to do.
+
+| Part | How to change it |
+|---|---|
+| Trees | `pine()` and `leafy()` grow a tree from a number, `plant()` places it, `ring()` scatters a forest. New number, new tree |
+| Buildings | `Geo.beam()` is one plank from point A to B. Hut, tower, crates and poles are all made of it |
+| Tents, barrels, tyres | `tent()`, `barrel()`, `jerry()`, `tyre()`, `crate()`: call with a position |
+| Sky and light | `sky_real()`: one sky for the camera, a calmer one for the light, so shadows do not turn blue |
+
+What made it fast (26 down to 9 seconds a frame): leaves are cut out along their outline as solid shapes, not see-through pictures.
+The sandbags and the vest had far more triangles than anyone can see. `finish3.py` now also smooths jagged edges.

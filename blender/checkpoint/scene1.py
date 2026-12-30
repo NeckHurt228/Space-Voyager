@@ -5,6 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(HERE, "checkpoint.py")).read().split("# ---------------------------------------------------------------- motion")[0]
 for x, y in (("#4C7A2A", "#3E8F22"), ("#6F9E3A", "#55B02C"), ("#9DB455", "#86C840"), ('"#5C8A2F"', '"#4FA02A"'), ('"#2F5A2C"', '"#2E7030"'), ('"#6E8B5C"', '"#6FA85C"'), ('"#5E6B3E"', '"#5F7A3C"'), ('"#BE8A52"', '"#C98F50"')): src = src.replace(x, y)
 c0 = src.index("# ---------------------------------------------------------------- characters"); c1 = src.index("# ---------------------------------------------------------------- wagon"); src = src[:c0] + open(os.path.join(HERE, "people.py")).read() + src[c1:]
+src = src[:src.index("# ---------------------------------------------------------------- set")] + open(os.path.join(HERE, "world.py")).read()
 exec(compile(src, "checkpoint.py", "exec"))
 from bpy_extras.object_utils import world_to_camera_view
 K_WHIP1, K_CUT1, K_B, K_WHIP2, K_CUT2, K_HIT = 25, 30, 35, 56, 60, 67   # frame numbers (1-based)
@@ -60,7 +61,7 @@ rk(bar, 1, [(K_CUT2, 26), (K_HIT, 3), (K_HIT + 2, -3.5), (K_HIT + 4, 1.4), (K_HI
 sk(bx, [(1, (1, 1, 1)), (K_HIT - 1, (1, 1, 1)), (K_HIT, (1.16, 1.22, .13)), (K_HIT + 2, (1.13, 1.18, .19)), (K_HIT + 4, (1.15, 1.20, .12)), (F_, (1.15, 1.20, .12))]); ws_ = .84
 sk(wag, [(1, (ws_,) * 3), (K_HIT - 1, (ws_,) * 3), (K_HIT, (ws_ * 1.07, ws_ * 1.07, ws_ * .74)), (K_HIT + 2, (ws_ * .98, ws_ * .98, ws_ * 1.06)), (K_HIT + 5, (ws_ * 1.02, ws_ * 1.02, ws_ * .90)), (F_, (ws_ * 1.02, ws_ * 1.02, ws_ * .90))])
 # ---------------------------------------------------------------- light
-sb.sky_world(horizon="#D3E9FB", zenith="#3C93EE", clouds=True, cloud_shade="#DCE8F4", cloud_cover=.50, strength=1.0)
+sky_real("#D3E9FB", "#3C93EE", (-2.9, -3.9, 5.2))
 sd = bpy.data.lights.new("Sun", "SUN"); sd.energy = 3.75; sd.color = (1., .93, .81); sd.angle = math.radians(.9); so = bpy.data.objects.new("Sun", sd); sc.collection.objects.link(so); so.rotation_euler = Vector((-2.9, -3.9, 5.2)).to_track_quat("Z", "Y").to_euler()
 if hasattr(sd, "use_shadow_jitter"): sd.use_shadow_jitter = False
 ee = sc.eevee; ee.use_raytracing = True

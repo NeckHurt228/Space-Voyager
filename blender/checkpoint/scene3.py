@@ -82,8 +82,8 @@ def tank():
     for s_ in (-1, 1): t_ = label("07", (s_ * .606, .02, .150), .20, "#F4F1E8", par=TU, rz=s_ * 90, rx=90, ex=.003)
     bx_ = box((0, .82, .22), (.40, .14, .12), dk, par=TU, bev=.02); return T_, TU, G_, H_, LID
 # ---------------------------------------------------------------- light (shot 4 goes to sunset, like the finales)
-if SHOT == 4: sb.sky_world(horizon="#FFC2A0", zenith="#6E8BE0", clouds=True, cloud_shade="#F2B7C6", cloud_cover=.55, strength=1.08); SUN = (5.2, (1., .76, .53), (-3.6, -4.2, 3.1))
-else: sb.sky_world(horizon="#D3E9FB", zenith="#3C93EE", clouds=True, cloud_shade="#DCE8F4", cloud_cover=.50, strength=1.0); SUN = (3.75, (1., .93, .81), (-2.9, -3.9, 5.2))
+if SHOT == 4: sky_real("#FFC2A0", "#6E8BE0", (-3.6, -4.2, 3.1), "#FFEBDD", "#C79BB8", .54, ("#F2D3C4", "#B9B4D6"), .88, 1.08); SUN = (5.2, (1., .76, .53), (-3.6, -4.2, 3.1))
+else: sky_real("#D3E9FB", "#3C93EE", (-2.9, -3.9, 5.2)); SUN = (3.75, (1., .93, .81), (-2.9, -3.9, 5.2))
 sd = bpy.data.lights.new("Sun", "SUN"); sd.energy, sd.color = SUN[:2]; sd.angle = math.radians(.9); so = bpy.data.objects.new("Sun", sd); sc.collection.objects.link(so); so.rotation_euler = Vector(SUN[2]).to_track_quat("Z", "Y").to_euler()
 if hasattr(sd, "use_shadow_jitter"): sd.use_shadow_jitter = False
 ee = sc.eevee; ee.use_raytracing = True
