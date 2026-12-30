@@ -22,13 +22,13 @@ def partrot(R, k):
 REST = dict(hip=(0, 0, 0), hipr=(0, 0, 0), spine=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0), eye=(0, 0), shrug=(0, 0),
             hL=(.16, .10, -.93), hR=(.16, .10, -.93), eL=(.35, -1, 0), eR=(.35, -1, 0), fL=(0, .16, -1), fR=(0, .16, -1), mL=(-1, .15, 0), mR=(-1, .15, 0),
             gL=(.30, .28, .32, .36, .42, .12), gR=(.30, .28, .32, .36, .42, .12), tL=(0, 0, 0), tR=(0, 0, 0), yL=(8, 0), yR=(8, 0), kn=(.1, .1))
-HAND = dict(relax=(.30, .28, .32, .36, .42, .12), flat=(.10, .02, .02, .02, .03, .05), splay=(-.25, -.05, -.05, -.05, -.05, .9), fist=(.95, 1, 1, 1, 1, 0), point=(.85, .02, 1, 1, 1, 0), hold=(.55, .62, .64, .66, .68, .1), claw=(.2, .45, .45, .45, .45, .7))
+HAND = dict(relax=(.30, .28, .32, .36, .42, .12), flat=(.10, .02, .02, .02, .03, .05), splay=(-.25, -.05, -.05, -.05, -.05, .9), fist=(1.25, 1.06, 1.08, 1.10, 1.12, 0), point=(1.25, .02, 1.08, 1.10, 1.12, 0), hold=(.55, .62, .64, .66, .68, .1), claw=(.2, .45, .45, .45, .45, .7))
 def P(base=REST, face=None, **kw):
     q = dict(base); q["face"] = dict(base.get("face", {})) if face is None else dict(face)
     for k, v in kw.items(): q[k] = HAND[v] if isinstance(v, str) else tuple(v)
     return q
 class Human:
-    def __init__(s, name, V, skin, wear, mats, parent, scale=1., hair_mat=None, face_gain=1., sub=1):
+    def __init__(s, name, V, skin, wear, mats, parent, scale=1., hair_mat=None, face_gain=1., sub=1, solid={}):
         s.name = name; s.V = V; B = mh.base(); s.scale = scale; b0 = mh.bw(V); s.z0 = min(float(mh.bw(mh.fit(f"proxies/{p}.pack", V)["pos"])[:, 2].min()) for p in wear if p.startswith("shoes")); s.sc = bpy.context.scene; s.root = parent
         s.names = [b["name"] for b in B["meta"]["bones"]]; par = {b["name"]: b["parent"] for b in B["meta"]["bones"]}; J = B["meta"]["joints"]; s.toblend = lambda v: (mh.bw(v) - np.array([0, 0, s.z0])) * scale
         Pj = lambda k: s.toblend(V[J[k]].mean(0)).astype(float)
@@ -60,8 +60,12 @@ class Human:
         s.ob["body"] = s.mesh("body", s.toblend(V[used]), faces, uv, [skin], None, W[used], {f: d[used] for f, d in s.units.items()}, sub)
         for p, q in s.pieces.items():
             w = (W[q["refs"]] * q["w"][..., None]).sum(1); face = p.split("_")[0] in ("eyebrows", "eyelashes", "teeth", "tongue"); D = {f: mh.carry(q, d) for f, d in s.units.items()} if face else {}
-            M_ = mats[p]; ml, sel = (M_ if isinstance(M_, tuple) else ([M_], None)); s.ob[p] = s.mesh(p, s.toblend(q["pos"]), q["faces"], q["uv"], ml, sel, w, D, 1 if p.startswith(("outfit", "shoes")) else 0)
+            q = s.cutout(p, q, solid, w, D) if p in solid else q; w = q.get("w_", w); D = q.get("D_", D); M_ = mats[p]; ml, sel = (M_ if isinstance(M_, tuple) else ([M_], None)); s.ob[p] = s.mesh(p, s.toblend(q["pos"]), q["faces"], q["uv"], ml, sel, w, D, 1 if p.startswith(("outfit", "shoes")) else 0)
         s.setup()
+    def cutout(s, p, q, solid, w, D):
+        """see-through card -> real geometry; bones and face controls come along"""
+        import looks
+        k = dict(solid[p]); pos, faces, uv, take = looks.solid(q, k.pop("img"), **k); return dict(pos=pos, faces=faces, uv=uv, w_=take(w), D_={f: take(d) for f, d in D.items()})
     def mesh(s, n, pos, faces, uv, mats, sel, w, D, sub):
         me = bpy.data.meshes.new(f"{s.name}_{n}"); me.from_pydata(pos.tolist(), [], faces); me.uv_layers.new().data.foreach_set("uv", np.asarray(uv, "f4").ravel()); [me.materials.append(m) for m in mats]; me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
         if sel is not None: me.polygons.foreach_set("material_index", np.asarray(sel(pos / s.scale, faces), int))
@@ -115,8 +119,10 @@ class Human:
                     r = np.eye(3)
                     for j in (1, 2, 3): r = r @ rot(a_, an[j - 1] * G[0]); go(f"finger1-{j}.{sd}", Dh @ r)
                 else:
-                    r = rot(g["m"], (3 - k + .4) * 7 * G[5] * (-1 if float(np.cross(g["m"], g["f"]) @ g["side"]) < 0 else 1) * 1.)
-                    for j in (1, 2, 3): r = r @ rot(cu, (72, 92, 62)[j - 1] * G[k - 1]); go(f"finger{k}-{j}.{sd}", Dh @ r)
+                    td = h[f"finger{k}-2.{sd}"] - h[n1]; td = nrm(td - g["m"] * float(td @ g["m"])); ck = np.cross(td, g["m"]); w = max(0., min(1., (G[k - 1] - .4) / .5))      # every finger bends around its own axis, and the spread closes as it curls
+                    off = math.degrees(math.atan2(float(np.cross(td, g["f"]) @ g["m"]), float(td @ g["f"]))) * w
+                    r = rot(g["m"], off + (3 - k + .4) * 7 * G[5] * (-1 if float(np.cross(g["m"], g["f"]) @ g["side"]) < 0 else 1) * 1.)
+                    for j in (1, 2, 3): r = r @ rot(ck, (72, 92, 62)[j - 1] * G[k - 1]); go(f"finger{k}-{j}.{sd}", Dh @ r)
             # legs: feet stay where they are planted, knees follow
             go(f"pelvis.{sd}", D["root"]); H_ = X[f"pelvis.{sd}"] + D["root"] @ (h[f"upperleg01.{sd}"] - h[f"pelvis.{sd}"]); A_ = g["foot"] + ax(q["t" + sd]) * leg; yw, pt = q["y" + sd]; Df = rot((0, 0, 1), sg * (yw - 8)) @ rot((1, 0, 0), -pt); v = A_ - H_; d = float(np.linalg.norm(v)); v /= d; d = min(d, (g["la"] + g["lb"]) * .9985)
             fw_ = Df @ np.array([0, -1., 0]); po = nrm(fw_ * np.array([1, 1, 0]) + np.array([sg * q["kn"][i_], 0, .15])); po = nrm(po - v * float(po @ v)); ca = (g["la"] ** 2 + d * d - g["lb"] ** 2) / (2 * g["la"] * d); N_ = H_ + v * g["la"] * ca + po * g["la"] * math.sqrt(max(0, 1 - ca * ca)); u = nrm(N_ - H_); l = nrm(H_ + v * d - N_); n = nrm(np.cross(po, v)); n = n if float(n @ (D["root"] @ np.array([1., 0, 0]))) > 0 else -n

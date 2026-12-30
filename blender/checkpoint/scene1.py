@@ -39,9 +39,10 @@ proud = PO(**ROPE, spine=(-5, 0, 0), head=(-4, 0, -20), eye=(-12, 3), face=FC["s
 look = PO(proud, hR=(.42, .34, -.45), fR=(.3, .7, .2), mR=(0, .4, -1), gR="splay", spine=(-8, 0, 6), head=(-26, 4, 14), eye=(10, 14), face=FC["awe"])
 fli = PO(**SHLD, spine=(14, -10, -22), head=(14, -6, -10), hip=(-.05, -.07, -.13), kn=(.25, .25), shrug=(1, 1), face=FC["flinch"]); hands = PO(**HEAD, spine=(4, 0, 6), head=(4, 0, 12), eye=(10, -14), hip=(-.02, -.02, -.05), kn=(.25, .3), face=FC["shock"]); hands2 = PO(hands, spine=(8, 4, 10), head=(9, 6, 14), hip=(.02, -.02, -.07))
 act.play(KID, [(1, 0, proud), (3, 5, sal), (12, 4, nod), (16, 5, sal), (54, 5, look), (K_HIT - 1, 3, fli), (K_HIT + 6, 5, hands), (K_HIT + 13, 6, hands2)], F_, blinks=(15,), seed=1.3, fixed=FIXK, fix=rope_)
-idle = PO(**HOLD, spine=(-2, 0, 0), head=(6, 0, 4), eye=(6, -6), face=FC["stern"], hL=(.20, .10, -.90), gL="fist"); stop_ = PO(idle, hL=(.12, .74, .16), eL=(.5, -.2, -1), fL=(-.05, .12, 1), mL=(-.12, 1, 0), gL="flat", spine=(7, 0, -10), head=(9, 0, 8), hip=(0, .05, -.02), face=FC["shout"])
+idle = PO(**HOLD, spine=(-2, 0, 0), head=(6, 0, 4), eye=(6, -6), face=FC["stern"], hL=(.20, .10, -.90), gL="fist"); read = PO(idle, spine=(3, 0, -4), head=(20, 0, -8), eye=(-4, -20), hip=(.02, 0, -.004), face=FC["calm"]); brow = PO(idle, spine=(-5, 4, 4), head=(3, 9, 12), eye=(8, -8), hip=(-.035, 0, -.008), shrug=(.25, .1), face=FA("stern", browOuterUpLeft=1.1, browDownLeft=0, browInnerUp=.2, mouthLeft=.35)); stop_ = PO(idle, hL=(.12, .74, .16), eL=(.5, -.2, -1), fL=(-.05, .12, 1), mL=(-.12, 1, 0), gL="flat", spine=(7, 0, -10), head=(9, 0, 8), hip=(0, .05, -.02), face=FC["shout"])
 def wag_(s_, fc): return PO(idle, hL=(.06 + .05 * s_, .50, .10), eL=(.55, -.2, -1), fL=(.42 * s_, .12, 1), mL=(-.1, 1, 0), gL="point", spine=(5, 0, -6), head=(8, -4 * s_, 8 + 13 * s_), hip=(0, .03, -.01), face=FC[fc])
-act.play(SGT, [(1, 0, idle), (K_B - 3, 4, stop_), (41, 4, wag_(1, "oo")), (45, 3, wag_(-1, "angry")), (48, 3, wag_(1, "shout")), (51, 3, wag_(-1, "angry")), (54, 3, wag_(1, "angry")), (58, 5, idle)], F_, blinks=(12, 43), seed=4.1, fixed=FIXS, fix=board)
+act.play(SGT, [(1, 0, read), (6, 4, idle), (13, 5, brow), (22, 5, idle), (K_B - 3, 4, stop_), (41, 4, wag_(1, "oo")), (45, 3, wag_(-1, "angry")), (48, 3, wag_(1, "shout")), (51, 3, wag_(-1, "angry")), (54, 3, wag_(1, "angry")), (58, 5, idle)], F_, blinks=(12, 43), seed=4.1, fixed=FIXS, fix=board)
+finish_people(F_)
 # ---------------------------------------------------------------- rope: held, then slack on the ground
 rp = next(o for o in bpy.data.objects if o.name.startswith("Rope")); rp.keyframe_insert("hide_render", frame=1); rp.hide_render = True; rp.keyframe_insert("hide_render", frame=K_HIT)
 slack = rope([we, we + Vector((-.06, 0, -.10)), Vector((we.x - .10, we.y, .012)), Vector((we.x - .20, we.y - .10, .010)), Vector((we.x - .30, we.y + .04, .010)), Vector((we.x - .40, we.y - .03, .010))], .0075, rm); slack.hide_render = True; slack.keyframe_insert("hide_render", frame=1); slack.hide_render = False; slack.keyframe_insert("hide_render", frame=K_HIT); stepped(rp); stepped(slack)
@@ -87,26 +88,7 @@ for f in range(1, F_ + 1):
     cam.location = p; cam.rotation_euler = aim(p, t, yaw, pit, roll); cam.keyframe_insert("location", frame=f); cam.keyframe_insert("rotation_euler", frame=f); yaws[f] = (yaw, pit)
 for c in curves(cam):
     for k_ in c.keyframe_points: k_.interpolation = "CONSTANT"
-# ---------------------------------------------------------------- per frame, leave out the plants outside the picture
-def off_camera(names, frames, sun=(-2.9, -3.9, 5.2), margin=1.06):
-    """hides a plant when neither it nor its shadow on the ground is inside the view cone (bounding spheres and one spare frame on both sides, so it errs on the safe side)"""
-    ob = [o for o in bpy.data.objects if o.type == "MESH" and o.name.split(".")[0] in names and not o.animation_data]; bpy.context.view_layer.update(); P, R = [], []
-    for o in ob: bb = [o.matrix_world @ Vector(c) for c in o.bound_box]; m = sum(bb, Vector()) / 8; P.append(m); R.append(max((q - m).length for q in bb))
-    P, R = np.array(P), np.array(R); sd = -np.array(sun) / sun[2]; W_, H_ = sc.render.resolution_x, sc.render.resolution_y; k = cam.data.sensor_width / 2 / cam.data.lens; tx, ty = (k * W_ / max(W_, H_) * margin, k * H_ / max(W_, H_) * margin); frames = list(frames); seen = np.zeros((len(frames), len(ob)), bool)
-    pts = [P] + [P + sd * (P[:, 2:3] * u) for u in (.25, .5, .75, 1.)]      # the plant, then along its shadow down to the ground
-    for i, f in enumerate(frames):
-        sc.frame_set(f); M = np.array(cam.matrix_world.inverted())
-        for q in pts:
-            c = q @ M[:3, :3].T + M[:3, 3]; seen[i] |= (c[:, 2] < R) & (abs(c[:, 0]) + c[:, 2] * tx < R * math.hypot(1, tx)) & (abs(c[:, 1]) + c[:, 2] * ty < R * math.hypot(1, ty))
-    show = seen.copy(); show[1:] |= seen[:-1]; show[:-1] |= seen[1:]; fc = np.array([len(o.data.polygons) for o in ob])
-    for j, o in enumerate(ob):
-        v = show[:, j]; o.hide_render = not v[0]
-        if v.all() or not v.any(): continue
-        for i in [0] + [i for i in range(1, len(frames)) if v[i] != v[i - 1]]: o.hide_render = not v[i]; o.keyframe_insert("hide_render", frame=frames[i])
-        for c in curves(o):
-            for k_ in c.keyframe_points: k_.interpolation = "CONSTANT"
-    print("KITC plant faces drawn per frame, average", int((show * fc).sum(1).mean()), "of", fc.sum(), "| frames 20, 45, 78:", [int((show[f - 1] * fc).sum()) for f in (20, 45, 78)], flush=True)
-if not a.get("allplants"): off_camera(("PineTree", "PineTrunk", "LeafCrown", "LeafTrunk", "Grass", "HillTrees"), range(1, 85))
+if not a.get("allplants"): off_camera(SCENERY, range(1, 85))
 sb.finish(bloom=.10, vignette=0, grain=0, haze=.20, haze_color="#CDE4F8", haze_start=9, haze_depth=60)
 # ---------------------------------------------------------------- tracks for the 2D layer
 if a.get("tracks"):

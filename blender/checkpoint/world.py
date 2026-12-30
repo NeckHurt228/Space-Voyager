@@ -287,3 +287,24 @@ def sky_real(horizon, zenith, sun, cloud="#FFFFFF", shade_="#A9BBD2", cover=.52,
     cc_ = mixc(nt, lit, shade_, cloud); den = math_(nt, "MULTIPLY", den, maprange(nt, z, .015, .10)); col = mixc(nt, math_(nt, "MULTIPLY", den, .96), col, cc_); L(nt, col, bg.inputs["Color"]); bg.inputs["Strength"].default_value = strength
     bg2 = N(nt, "ShaderNodeBackground"); L(nt, ramp(nt, z, [(0, amb[0]), (.6, amb[1])]), bg2.inputs["Color"]); bg2.inputs["Strength"].default_value = amb_k; mx = N(nt, "ShaderNodeMixShader"); L(nt, N(nt, "ShaderNodeLightPath").outputs["Is Camera Ray"], mx.inputs[0]); L(nt, bg2.outputs[0], mx.inputs[1]); L(nt, bg.outputs[0], mx.inputs[2]); L(nt, mx.outputs[0], out.inputs["Surface"])
 def mixhex(a_, b_, t): A_, B__ = [[int(h_[i:i + 2], 16) for i in (1, 3, 5)] for h_ in (a_, b_)]; return "#%02X%02X%02X" % tuple(round(p + (q - p) * t) for p, q in zip(A_, B__))
+# ---------------------------------------------------------------- per frame, leave out the plants outside the picture
+def off_camera(names, frames, cam=None, sun=(-2.9, -3.9, 5.2), margin=1.06):
+    """hides a piece of scenery when neither it nor its shadow on the ground is inside the view cone (bounding spheres and one spare frame on both sides, so it errs on the safe side)"""
+    ob = [o for o in bpy.data.objects if o.type == "MESH" and o.name.split(".")[0] in names and not o.animation_data and not o.hide_render]      # what a scene hides on purpose stays hidden
+    bpy.context.view_layer.update(); P, R = [], []; cam = cam or sc.camera or globals()["cam"]
+    for o in ob: bb = [o.matrix_world @ Vector(c) for c in o.bound_box]; m = sum(bb, Vector()) / 8; P.append(m); R.append(max((q - m).length for q in bb))
+    P, R = np.array(P), np.array(R); sd = -np.array(sun) / sun[2]; W_, H_ = sc.render.resolution_x, sc.render.resolution_y; k = cam.data.sensor_width / 2 / cam.data.lens; tx, ty = (k * W_ / max(W_, H_) * margin, k * H_ / max(W_, H_) * margin); frames = list(frames); seen = np.zeros((len(frames), len(ob)), bool)
+    cast = np.array([o.visible_shadow for o in ob]); pts = [P] + [P + sd * (P[:, 2:3] * u) for u in (.2, .4, .6, .8, 1.)]      # the thing itself, then along its shadow down to the ground
+    for i, f in enumerate(frames):
+        sc.frame_set(f); M = np.array(cam.matrix_world.inverted())
+        for qi, q in enumerate(pts):
+            c = q @ M[:3, :3].T + M[:3, 3]; seen[i] |= (c[:, 2] < R) & (abs(c[:, 0]) + c[:, 2] * tx < R * math.hypot(1, tx)) & (abs(c[:, 1]) + c[:, 2] * ty < R * math.hypot(1, ty)) & (cast | (qi == 0))
+    show = seen.copy(); show[1:] |= seen[:-1]; show[:-1] |= seen[1:]; fc = np.array([len(o.data.polygons) for o in ob])
+    for j, o in enumerate(ob):
+        v = show[:, j]; o.hide_render = not v[0]
+        if v.all() or not v.any(): continue
+        for i in [0] + [i for i in range(1, len(frames)) if v[i] != v[i - 1]]: o.hide_render = not v[i]; o.keyframe_insert("hide_render", frame=frames[i])
+        for c in curves(o):
+            for k_ in c.keyframe_points: k_.interpolation = "CONSTANT"
+    print("KITC scenery faces drawn per frame, average", int((show * fc).sum(1).mean()), "of", fc.sum(), flush=True)
+SCENERY = ("PineTree", "PineTrunk", "LeafCrown", "LeafTrunk", "Grass", "HillTrees", "Bag", "Stones", "Tyre", "Tent", "Barrel", "Crate")

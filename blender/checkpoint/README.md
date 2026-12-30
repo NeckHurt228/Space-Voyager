@@ -54,3 +54,18 @@ The army base around the characters: guard hut, watchtower, tents, forest, meado
 
 What made it fast (26 down to 9 seconds a frame): leaves are cut out along their outline as solid shapes, not see-through pictures.
 The sandbags and the vest had far more triangles than anyone can see. `finish3.py` now also smooths jagged edges.
+
+## Better characters (`looks.py`, `cloth.py`)
+Both files are used by `people.py` on their own. The first render of a shot works out the shirt (5 seconds) and keeps it in the `cloth` folder.
+
+| Part | Where | What it does |
+|---|---|---|
+| Hair | `locks()` in `looks.py` | about 440 solid locks that follow the head, instead of a flat see-through wig. `undercap()` gives the shorter hair under a helmet |
+| Brows, lashes | `solid()` in `looks.py` | cuts them out of the picture as real geometry, so they stay sharp and move with the face |
+| Skin | `blush()`, `innermouth()` | warmer cheeks and nose. Side teeth sink into the dark of the mouth, otherwise they look like fangs |
+| Light | `castlight()` | one soft light for faces and hands, one edge light from behind. Neither touches the scenery |
+| Shirt | `dress()` in `cloth.py` | real folds that swing with the movement. `loose` = how baggy. Blender's own cloth slid off the arm, so this is a small solver of its own |
+| Hands | `HAND` in `human.py` | every finger bends around its own axis. With one shared axis the fists looked like claws |
+
+Traps: a strong sunset burns a bright red shirt to one flat colour, so shots 4 and 5 use a deeper red (`TEE` in `cast.py`).
+`off_camera()` in `world.py` leaves out scenery that a frame neither shows nor gets a shadow from. That pays for the new characters.
