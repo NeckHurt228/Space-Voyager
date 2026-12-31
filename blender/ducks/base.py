@@ -293,7 +293,9 @@ def stream(name, f0, f1, p, v, r0, r1, life, stop=None, g=9.81, wild=.35, seed=1
     def pts(f):
         t = np.maximum(f / 30 - s, 0); on = (f / 30 - s > f0 / 30) & (f / 30 - s < f1 / 30); V = np.array([v(q * 30) for q in t]); C = p + V * s[:, None] - np.array([0, 0, .5 * g]) * (s ** 2)[:, None]; D = V - np.array([0, 0, g]) * s[:, None]; D /= np.linalg.norm(D, axis=1, keepdims=True); X_ = np.cross(D, (0, 0, 1.)); X_ /= np.linalg.norm(X_, axis=1, keepdims=True); Z_ = np.cross(X_, D); k = s / life; R_ = r0 + (r1 - r0) * k; lum = sum(w * np.sin(m * th[None] + o * t[:, None] + ph) for m, o, ph, w in A) / 4.; Q = R_[:, None] * (1 + lum * (wild * (.25 + 1.6 * k))[:, None]); side = np.cumsum(np.sin(t * 47) * .004 * k + np.sin(t * 83 + 1) * .003 * k)
         if stop is not None: bad = stop(C, f); on &= ~(np.cumsum(bad) > 1)
-        if dead is not None and on.any(): on &= ~dead(f - 30 * s, s)
+        if dead is not None and on.any():
+            on &= ~dead(f - 30 * s, s); e = np.nonzero(np.diff(np.r_[0, on.astype(int), 0]))[0]
+            for i, j in zip(e[::2], e[1::2]): on[i:j] = j - i > 4 or (i == 0 and j > 1)          # a scrap of rope looks like paper: it has already broken up into drops
         Q = np.where(on[:, None], np.maximum(Q, .002), 0.); X = C[:, None] + X_[:, None] * (Q * np.cos(th))[..., None] + Z_[:, None] * (Q * np.sin(th) + side[:, None])[..., None]; last = np.nonzero(on)[0]
         if len(last): X[:last[0]] = X[last[0]].mean(0); X[last[-1] + 1:] = X[last[-1]].mean(0)
         return X.reshape(-1, 3) if len(last) else np.tile([0, 0, -900.], (rings_ * seg, 1))
