@@ -1,6 +1,6 @@
 # Never Fall Asleep In A Shipping Container 🦆
 
-Status: finished. The full Short (72.4 s, 1080x1920, voice, captions, sounds, no music) was rendered from `blender/ducks/` and sent to the user on 31 December 2026. Version 2 opens with 1.2 s of the container falling off the ship, seen from close by, before the first word. The video itself is not in the repo. The user's idea (container, ocean, rubber ducks, raft of ten thousand). Rival: the ocean.
+Status: version 3 in work. The user liked version 1 better than version 2, so the extra opening is gone. Version 3 (2191 pictures, 73.0 s, 1080x1920) has a new ship, wave, shark, a small hole that the duck really plugs, real fists on the door, recorded sounds and hours instead of days at sea. The video itself is not in the repo. The user's idea (container, ocean, rubber ducks, raft of ten thousand). Rival: the ocean.
 The title keeps the ducks a surprise, only the emoji hints at them.
 
 ## What goes wrong, and what you fix it with
@@ -23,7 +23,7 @@ The title keeps the ducks a surprise, only the emoji hints at them.
 | Ducks | the boxes, which go soft in the water | from the first ripped box |
 | Shark | lives there | his fin passes behind you while you pull the net |
 | Best friend | the hide and seek game | first second: a small window shows him counting, or he sticks his head in a trash can before the crane lifts you |
-| Drinking water for three days | rain runs down the plastic sheet into a duck cut open like a cup | one quick picture |
+| Same clothes, not tired | it is only a few hours, so he needs no food or water | he looks fresh in every shot |
 
 ## What is true
 - January 2023: a boy, 15, played hide and seek in Chittagong, Bangladesh, fell asleep in a container and was found six days later in Malaysia. https://www.cbsnews.com/news/shipping-container-boy-hide-and-seek-bangladesh-malaysia
@@ -33,7 +33,7 @@ The title keeps the ducks a surprise, only the emoji hints at them.
 - Pure joke: the shark, and the wind bringing you to exactly the same harbor.
 
 ## Script
-You fall asleep in a shipping container while playing hide and seek, and wake up in the middle of the ocean. So you bang on the door and scream for your best friend. But a giant wave tips the ship, and your container slides off and crashes into the water. Now there's a hole in the wall, and the ocean sprays you in the face. So you rip open a box to find something to plug it, and it's full of rubber ducks. Every single box. Rubber ducks. You jam one into the hole, and it fits. But the water pushes so hard that the doors burst open, and the container goes down with you inside. So you hug a box of ducks, and it shoots you to the top like a rocket. But the wet boxes fall apart, and ten thousand ducks float away from you. So you grab the cargo net you slept in, swim a circle around them, pull it tight and climb onto your own duck island. But a shark takes a bite, and forty ducks scream in his mouth at once. He gets so scared that he spits them out and swims home. So you pull a broken pallet out of the water, stand up the longest board and tie a plastic sheet to it. Now you have a sail, a duck bed and a duck throne. But three days later, the wind blows you right back into the harbor, where your best friend is still looking for you in a trash can. He finds you, so now it's his turn to hide. And he climbs into a container.
+You fall asleep in a shipping container while playing hide and seek, and wake up in the middle of the ocean. So you bang on the door and scream for your best friend. But a giant wave tips the ship, and your container slides off and crashes into the water. Now there's a hole in the wall, and the ocean sprays you in the face. So you rip open a box to find something to plug it, and it's full of rubber ducks. Every single box. Rubber ducks. You jam one into the hole, and it fits. But the water pushes so hard that the doors burst open, and the container goes down with you inside. So you hug a box of ducks, and it shoots you to the top like a rocket. But the wet boxes fall apart, and ten thousand ducks float away from you. So you grab the cargo net you slept in, swim a circle around them, pull it tight and climb onto your own duck island. But a shark takes a bite, and forty ducks scream in his mouth at once. He gets so scared that he spits them out and swims home. So before he comes back, you pull a broken pallet out of the water, stand up the longest board and tie a plastic sheet to it. Now you have a sail, a duck bed and a duck throne. And just a few hours later, the wind blows you right back into the harbor, where your best friend is still looking for you in a trash can. He finds you, so now it's his turn to hide. And he climbs into a container.
 
 ## Comment to pin
 "This really happened to a boy in 2023. He was stuck for six days. Never hide in one of these."

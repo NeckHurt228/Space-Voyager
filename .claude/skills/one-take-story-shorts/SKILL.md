@@ -68,4 +68,5 @@ On the last words the camera pulls back and shows the whole cutaway.
 - Our hero is the boy in the red shirt with the white band, and our rival can be the moustache guard. They are ours.
 - The rival is mean to *you*, never about looks, origin or body. Nobody gets hurt: people land in mud, water, trash or snow.
 - Follow the user's standing rules in `CLAUDE.md`: brutal honesty, 1080x1920 or higher, no slow motion on payoffs.
+- **Detail without being asked.** Every model, hand, contact and sound goes through [detail-and-checks.md](detail-and-checks.md) before the first full render. The user should never have to point at a flat surface or a wrong hand.
 - Never promise views. The same channel had a 9.2M video and a 67K video a few weeks apart.

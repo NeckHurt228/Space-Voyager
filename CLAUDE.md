@@ -23,4 +23,8 @@ This repo is an editing assistant for military / airsoft POV clip Shorts.
 - **3D story Shorts:** when the user gives a topic (or a title idea) for a 3D animated Short, use the `one-take-story-shorts` skill
   (`.claude/skills/one-take-story-shorts/`, style of the Davee3D channel). Check every script with `python3 tools/story_check.py`.
   Write in the voice of its `commentary.md`. Show title + script + plan first, render with `blender/checkpoint/` only after the user says yes.
+- **Detail by default (the user's words: "learn how to make detailed textures instantly without me pointing it out to you"):** every 3D model gets
+  real parts, seams, wear, print and layered textures from the first version on, and every hand, contact, size and exit is checked in stills
+  before a full render. Lists: `.claude/skills/one-take-story-shorts/detail-and-checks.md`, texture painter: `blender/ducks/surfaces.py`.
+- **Sound in 3D Shorts:** recorded, realistic effects on the exact picture. Never generated noise for wind or water: the user heard it as "a broken tv".
 - **Transcripts of other videos:** the user wants the `claude-transcribe` plugin. On a new cloud machine run `bash tools/setup_claude_transcribe.sh` once.

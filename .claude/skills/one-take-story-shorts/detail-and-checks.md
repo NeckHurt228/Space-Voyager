@@ -1,0 +1,33 @@
+# Detail by default, and the mistakes to look for before the user does
+
+The user should never have to ask for detail or point at a wrong hand. Both lists below belong to every scene, without a request.
+
+## 1. Every model that fills more than a tenth of the picture
+| Layer | What it means | Example from the duck film |
+|---|---|---|
+| Real build | the parts the real thing is made of, in the real size | ship: plate seams, porthole rows, railings, ladders, hatch covers, mooring rings, anchor, bridge windows, funnel, radar |
+| Joints | where parts meet: seams, bolts, hinges, welds, rubber edges | container: corner castings, lock bars, hinges, door seal |
+| Base surface | painted map with colour change over metres, not one flat colour | hull plates each a little lighter or darker |
+| Wear where it happens | rust under bolts and drains, scratches at hand height, faded top, wet and green at the waterline | rust streaks below the anchor and the scuppers |
+| Print | numbers, warnings, names, arrows, always our own invented ones | container number, load lines, "TOYS" stamp |
+| Small things around it | rope, buckets, cones, crumpled paper | what the friend throws out of the trash can |
+
+- `blender/ducks/surfaces.py` paints these maps (hull, deck, rust, card, concrete, foam and more): `python3 surfaces.py out_folder [names]`. Add a new map there for every new material.
+- Test: render the model alone (`show.py`). If one flat colour covers more than a hand's width in the picture, it is not finished.
+- Water is never white balls: many small stretched drops, soft mist, foam lace on the surface, a ring wave where something hits.
+
+## 2. Look at these in still pictures before any full render
+| Check | Wrong | Right |
+|---|---|---|
+| Hands | flat or pointing fingers on a knock | fist with the knuckles on the surface, one hand after the other. Shh = one finger. Shouting = hands beside the mouth, not across the nose |
+| Contact | hand, foot or tool floats or goes through | print the distance between palm and object, it must be under 1 cm |
+| Cause and size | a small duck in front of a big hole | the plug is wider than the hole, the water visibly stops |
+| Leaving | an animal turns on the spot or hops away | a path with speed: turn, swim, wake behind it, sink, gone |
+| Time | three days at sea and still fresh | choose a time that fits how the person looks |
+| Same object later | a board longer than the pallet it came from | measure it, and leave the gap where it was taken out |
+| Gravity and light | white lines at wall edges, things hanging in the air | close the gaps, put things on the ground |
+
+## 3. Sound
+- Real or recorded effects on the exact picture. A sound needs a visible cause.
+- Never fill a scene with generated noise as "wind" or "water": on a phone it sounds like a broken TV. A quiet place recording 20 dB under the voice is enough.
+- Look at the spectrogram: a solid block that lasts longer than its cause is a mistake.
