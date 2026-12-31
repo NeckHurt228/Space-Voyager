@@ -51,7 +51,7 @@ def flat(name, col, rough=.75, spec=.15): return plain(name, col, rough, spec)
 def tooth(col="#F7EFE2", glow=.16):
     """solid teeth: one clean warm white, a little light of their own so they never go blue in the shade of the lips"""
     m = plain("Teeth", col, .28, .45); b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); b.inputs["Emission Color"].default_value = kit.rgb("#F7E9D6"); nt = m.node_tree; a = nt.nodes.new("ShaderNodeAttribute"); a.attribute_name = "inner"      # the side teeth sink into the dark of the mouth
-    nt.links.new(mix(nt, a.outputs["Fac"], col, "#3A1714"), b.inputs["Base Color"]); nt.links.new(rng(nt, a.outputs["Fac"], 0, .8, glow, 0), b.inputs["Emission Strength"]); return m
+    nt.links.new(mix(nt, a.outputs["Fac"], col, "#A98873"), b.inputs["Base Color"]); nt.links.new(rng(nt, a.outputs["Fac"], 0, 1., glow, glow * .35), b.inputs["Emission Strength"]); return m
 def gums(pos, faces): r = comp(pos, faces); n = np.bincount(r); big = int(n.argmax()); return [1 if r[f[0]] == big else 0 for f in faces]
 def hairm(col, tip, rough=.42):
     """locks: dark at the root, lighter at the tip, fine strands along the lock"""

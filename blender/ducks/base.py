@@ -286,12 +286,14 @@ def water(name, sheets, drops, floor=None, life=(.72, 1.6), voxel=.021, stop=Non
             q, P, v = fall_(L, f, g * .55, drag + 1.2); live = (q > 0) & (q < lf); live &= True if floor is None else P[:, 2] > floor(P[:, 0], P[:, 1], f) - R0 * .3; X = np.tile(FAR, (S.n * 3, 1)).reshape(S.n, 3, 3); ix = np.nonzero(live)[0]; Y = np.repeat(P[ix][:, None], 3, 1); Y[:, 1, 0] += R0[ix] * (.35 + 1.1 * np.sqrt(np.clip(q[ix], 0, None))); Y[:, 2, 0] += dens * np.clip(q[ix] * 9, 0, 1) * np.clip(1 - q[ix] / lf, 0, 1) ** 1.3; X[S.s[ix]] = Y; return X.reshape(-1, 3)
         o = stream_pc2(name + "M", S.n * 3, clouds); m = mist_mat(br); m.node_tree.nodes["MistScale"].inputs[3].default_value = .16 / r1; pr.puffs(o, S.n, m); out.append(o)
     return out
-def stream(name, f0, f1, p, v, r0, r1, life, stop=None, g=9.81, wild=.35, seed=1, rings_=54, seg=20, speed=9.):
-    """a hard jet out of a hole: one rope of water, round and smooth where it leaves, torn further out. p = place, v(f) = speed it leaves with, stop(P, f) as in water()"""
+def stream(name, f0, f1, p, v, r0, r1, life, stop=None, g=9.81, wild=.35, seed=1, rings_=54, seg=20, speed=9., dead=None):
+    """a hard jet out of a hole: one rope of water, round and smooth where it leaves, torn further out. p = place, v(f) = speed it leaves with, stop(P, f) as in water().
+    dead(e, s) -> True where water that left at picture e and is s seconds old was already stopped on its way: it never comes out again behind whatever stopped it"""
     s = np.linspace(0, 1, rings_) ** 1.15 * life; th = np.arange(seg) * 2 * math.pi / seg; r = np.random.default_rng(seed); A = [(r.integers(1, 5), r.uniform(18, 60), r.uniform(0, 6.28), r.uniform(.5, 1)) for _ in range(9)]; p = np.array(p, float)
     def pts(f):
         t = np.maximum(f / 30 - s, 0); on = (f / 30 - s > f0 / 30) & (f / 30 - s < f1 / 30); V = np.array([v(q * 30) for q in t]); C = p + V * s[:, None] - np.array([0, 0, .5 * g]) * (s ** 2)[:, None]; D = V - np.array([0, 0, g]) * s[:, None]; D /= np.linalg.norm(D, axis=1, keepdims=True); X_ = np.cross(D, (0, 0, 1.)); X_ /= np.linalg.norm(X_, axis=1, keepdims=True); Z_ = np.cross(X_, D); k = s / life; R_ = r0 + (r1 - r0) * k; lum = sum(w * np.sin(m * th[None] + o * t[:, None] + ph) for m, o, ph, w in A) / 4.; Q = R_[:, None] * (1 + lum * (wild * (.25 + 1.6 * k))[:, None]); side = np.cumsum(np.sin(t * 47) * .004 * k + np.sin(t * 83 + 1) * .003 * k)
         if stop is not None: bad = stop(C, f); on &= ~(np.cumsum(bad) > 1)
+        if dead is not None and on.any(): on &= ~dead(f - 30 * s, s)
         Q = np.where(on[:, None], np.maximum(Q, .002), 0.); X = C[:, None] + X_[:, None] * (Q * np.cos(th))[..., None] + Z_[:, None] * (Q * np.sin(th) + side[:, None])[..., None]; last = np.nonzero(on)[0]
         if len(last): X[:last[0]] = X[last[0]].mean(0); X[last[-1] + 1:] = X[last[-1]].mean(0)
         return X.reshape(-1, 3) if len(last) else np.tile([0, 0, -900.], (rings_ * seg, 1))
