@@ -41,3 +41,8 @@ The user should never have to ask for detail or point at a wrong hand. Both list
 - Real or recorded effects on the exact picture. A sound needs a visible cause.
 - Never fill a scene with generated noise as "wind" or "water": on a phone it sounds like a broken TV. A quiet place recording 20 dB under the voice is enough.
 - Look at the spectrogram: a solid block that lasts longer than its cause is a mistake.
+
+## 4. The finished file
+- At most 16 Mb/s of picture data (`-crf 17 -maxrate 16M -bufsize 16M -level 4.1`). Thousands of ducks pushed version 3 up to 64 Mb/s, more than its label (level 4.0, 25 Mb/s) allows, and the user lost the sound after second 54.
+- Make the sound track as one finished WAV first, exactly as long as the film, then encode it. `loudnorm` straight into the MP4 left a gap in the time stamps.
+- Before sending: loudness for every second to the end, no gaps between sound packets, and one real playback of the last 25 seconds.

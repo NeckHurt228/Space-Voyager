@@ -1,6 +1,6 @@
 # Never Fall Asleep In A Shipping Container 🦆
 
-Status: version 3 finished and delivered on 31 December 2026. The user liked version 1 better than version 2, so the extra opening is gone. Version 3 (2191 pictures, 73.0 s, 1080x1920) has a new ship, wave, shark, a small hole that the duck really plugs, real fists on the door, recorded sounds and hours instead of days at sea. The video itself is not in the repo. The user's idea (container, ocean, rubber ducks, raft of ten thousand). Rival: the ocean.
+Status: version 3 finished and delivered on 31 December 2026. The file was sent again as a lighter one (141 MB) after the user heard no sound past second 54. The user liked version 1 better than version 2, so the extra opening is gone. Version 3 (2191 pictures, 73.0 s, 1080x1920) has a new ship, wave, shark, a small hole that the duck really plugs, real fists on the door, recorded sounds and hours instead of days at sea. The video itself is not in the repo. The user's idea (container, ocean, rubber ducks, raft of ten thousand). Rival: the ocean.
 The title keeps the ducks a surprise, only the emoji hints at them.
 
 ## What goes wrong, and what you fix it with
