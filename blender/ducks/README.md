@@ -16,6 +16,7 @@ The whole Short of `stories/duck-raft.md`: 2137 pictures, 71.2 seconds, 30 per s
 1. Put this folder and `checkpoint` next to each other in the `shots` folder of the Blender Kit. Shared things: `base.py` (camera, people, sea, splashes, light), `models.py`, `room.py` (container), `raft.py` (duck island, sail, bed, throne).
 2. Check pictures first: `render_blender.py shots/duck/s8.py --frames 204 --size 540x960 --stills 30,78,136 --arg cloth=0 --arg name=s8`.
 3. Full pictures: the same with `--size 1080x1920 --time-ok --arg name=s8` and without `cloth=0`. About 7 to 9 seconds a picture on 4 cores, 4.5 to 5.5 hours for everything. `s6.py` needs `--arg tracks=1` once: `film.py` reads where the camera leaves the water from `duck_cache/s6/tracks.json`.
+   Blender's memory grows with every full-size picture. With 16 GB the system stops it ("exited with code -9") after 100 to 200 pictures. Nothing is lost: run the same command again until the log says `"ok": true`. The shirt is stored per picture, so there is no jump.
 4. `words_full.py transcript.json words_full.json`: one caption per word of the recorded voice.
 5. `film.py folder silent.mp4`: motion blur, joins (whip pan, foam, dark water), edge smoothing, captions.
 6. `sound_film.py mix.wav voice.wav`: every sound made from scratch and lowered under the voice. Then join picture and sound with ffmpeg at -14 LUFS.
