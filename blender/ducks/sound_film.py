@@ -83,7 +83,15 @@ put(mix, G("s10", 186), metal(300, .9, .22, 1., 31), .38); put(mix, G("s10", 187
 for i, f in enumerate((241, 246, 251, 256)): wood(120 + 20 * (i % 2), .20, G("s10", f))
 for i, f in enumerate((262, 268, 273)): put(mix, G("s10", f), metal(95 + 8 * i, .5, .12, .5, 40 + i), .30)
 put(mix, G("s10", 288), creak(.45, 150, 260), .16); put(mix, G("s10", 302), metal(66, 1.6, .42, 1.2, 51), 1.0); put(mix, G("s10", 302), boom(90, 30, .8, .2), .8); put(mix, G("s10", 308), metal(420, .4, .05, 1., 52), .22)
-out = mix + band(under, 0, 1500); np.save(sys.argv[1] + ".fx.npy", out.astype("f4")) if "--keep" in sys.argv else None
-w = wave.open(sys.argv[2]); v = np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, w.getnchannels()).mean(1) / 32768.; assert w.getframerate() == SR; v = np.pad(v, (0, max(0, N - len(v))))[:N]; v = v / np.abs(v).max() * .80; e = np.sqrt(np.maximum(band(v * v, 0, 7), 0)); duck = 1 - .68 * np.clip(e / .07, 0, 1); out = np.tanh(out * 1.05) * duck[:, None] * .62 + v[:, None]
-out = np.tanh(out * 1.05); fade = np.minimum(1, np.minimum(T / .02, (NF / FPS - T) / .08)).clip(0); out = out * fade[:, None]; out = out / np.abs(out).max() * .89
+out = mix + band(under, 0, 1500)
+# ---- s0 the opening: 35 pictures (74 to 108 of s3) before the story: a bang, steel that scrapes and groans, the fall, the crash. Quiet again when the foam opens
+HOOK = 35; HN = HOOK * SR // FPS; story = out; N = N + HN; T = np.arange(N) / SR; mix = np.zeros((N, 2)); r = np.random.default_rng(77); H = lambda f: int((f - 74) / FPS * SR); n = int(.62 * SR); u = np.linspace(0, 1, n)
+put(mix, H(74), metal(74, .9, .24, 1.1, 61), .80); put(mix, H(74), norm(band(noise(n), 180, 1900)) * (.45 + .55 * u) * np.minimum(1, (1 - u) / .15), .55); put(mix, H(75), creak(.62, 90, 58), .30); put(mix, H(82), metal(96, .6, .16, 1., 62), .42, .4)
+n = int(.42 * SR); u = np.linspace(0, 1, n); put(mix, H(89), norm(band(noise(n), 350, 2600)) * (.25 + .75 * u), 1.0)
+put(mix, H(100), splash(1.6, 60, 8000, .42), 1.0); put(mix, H(100), boom(92, 28, 1., .30), 1.0); put(mix, H(100), metal(66, .8, .2, .8, 63), .45)
+for i in range(9): put(mix, H(101 + i * .8), squeak(r.uniform(900, 1700), r.uniform(.07, .13)), .16, r.uniform(-.8, .8))
+q = HN - int(.02 * SR); mix *= np.interp(np.arange(N), (0, q, q + int(.34 * SR)), (1, 1, 0))[:, None]; mix[HN:] += story; out = mix
+np.save(sys.argv[1] + ".fx.npy", out.astype("f4")) if "--keep" in sys.argv else None
+w = wave.open(sys.argv[2]); v = np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, w.getnchannels()).mean(1) / 32768.; assert w.getframerate() == SR; v = np.pad(v, (HN, max(0, N - HN - len(v))))[:N]; v = v / np.abs(v).max() * .80; e = np.sqrt(np.maximum(band(v * v, 0, 7), 0)); duck = 1 - .68 * np.clip(e / .07, 0, 1); out = np.tanh(out * 1.05) * duck[:, None] * .62 + v[:, None]
+out = np.tanh(out * 1.05); fade = np.minimum(1, np.minimum(T / .02, ((NF + HOOK) / FPS - T) / .08)).clip(0); out = out * fade[:, None]; out = out / np.abs(out).max() * .89
 w = wave.open(sys.argv[1], "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out * 32767).astype("<i2").tobytes()); w.close(); print("sound", round(len(out) / SR, 2), "s")

@@ -7,11 +7,11 @@ HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE); o
 import finish_ducks as fd
 from PIL import Image
 fd.WORDS = json.load(open(os.path.join(HERE, "words_full.json"))); FPS = 30
-SHOTS = [("s1", 88), ("s2", 157), ("s3", 142), ("s4", 546), ("s6", 238), ("s7", 183), ("s8", 204), ("s9", 260), ("s10", 319)]; START = {}; n = 0
+SHOTS = [("s1", 88), ("s2", 157), ("s3", 142), ("s4", 546), ("s6", 238), ("s7", 183), ("s8", 204), ("s9", 260), ("s10", 319)]; HOOK = 35; START = {"s0": -HOOK}; n = 0          # s0 = the opening: the fall from close by. Its pictures count -34 .. 0, so every time in the story stays as it is
 for s_, k in SHOTS: START[s_] = n; n += k
-TOTAL = n; g_ = lambda s, f: START[s] + f                            # picture f of a scene -> picture of the film
+TOTAL = n; SHOTS.insert(0, ("s0", HOOK)); g_ = lambda s, f: START[s] + f                            # picture f of a scene -> picture of the film
 # joins: last picture before the join, kind, direction
-JOIN = [(g_("s2", 0), "whip", -1), (g_("s3", 0), "whip", 1), (g_("s4", 0), "foam", 1), (g_("s6", 0), "deep", 1), (g_("s7", 0), "whip", 1), (g_("s8", 0), "whip", -1), (g_("s9", 0), "whip", 1), (g_("s9", 59), "whip", -1), (g_("s9", 195), "whip", 1), (g_("s9", 225), "whip", -1), (g_("s10", 0), "whip", 1)]
+JOIN = [(0, "foam", 1), (g_("s2", 0), "whip", -1), (g_("s3", 0), "whip", 1), (g_("s4", 0), "foam", 1), (g_("s6", 0), "deep", 1), (g_("s7", 0), "whip", 1), (g_("s8", 0), "whip", -1), (g_("s9", 0), "whip", 1), (g_("s9", 59), "whip", -1), (g_("s9", 195), "whip", 1), (g_("s9", 225), "whip", -1), (g_("s10", 0), "whip", 1)]
 CUT = {j for j, *_ in JOIN}; BAND = 3
 
 
@@ -56,7 +56,7 @@ def frame(im, nxt, g):
 
 
 if __name__ == "__main__":
-    src, out = sys.argv[1:3]; W, H = (int(v) for v in (sys.argv[3] if len(sys.argv) > 3 else "1080x1920").split("x")); lo, hi = (int(v) for v in sys.argv[4:6]) if len(sys.argv) > 5 else (1, TOTAL); cv2.setNumThreads(1)
+    src, out = sys.argv[1:3]; W, H = (int(v) for v in (sys.argv[3] if len(sys.argv) > 3 else "1080x1920").split("x")); lo, hi = (int(v) for v in sys.argv[4:6]) if len(sys.argv) > 5 else (1 - HOOK, TOTAL); cv2.setNumThreads(1)
     def pictures():
         for s, k in SHOTS:
             a_, b_ = max(1, lo - START[s]), min(k, hi - START[s])

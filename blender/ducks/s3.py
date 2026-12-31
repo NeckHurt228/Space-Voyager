@@ -38,4 +38,7 @@ water("Wave", [SH1] + big, sml, floor=lambda x, y, f: SE.z(x, y, f) + WL, life=(
 bm = lambda f: np.array(boxm(f) @ Vector((0, 0, 1.3)))
 CK_ = [(1, (3, -33, 5.5, -21, 14, 1.5, 0)), (18, (3, -33, 5.5, -19, 6, 1.0, -2)), (36, (-1, -34, 5.0, -4.5, 0, 1.5, 4)), (58, (1, -23, 4.2, .8, 0, 1.0, 7)), (76, (4.5, -17, 2.4, 3.6, 0, -.2, 6)), (92, (9., -15.5, -1.4, 7.6, 0, -2.4, 2)), (106, (12.4, -13.6, -4.2, *(XI + (0, 0, .4)), -2)), (142, (13.6, -10.5, -4.6, XI[0] + 2.2, 0, -5.2, 1))]
 def cam(f): q = spline(CK_, f); return q[:3], q[3:6], q[6]
+if a.get("cam") == "hook":                                      # the first second of the film: the same fall from close by, pictures 74 to 108 only (--stills)
+    HX = [(60, (2.15, 0)), (86, (2.05, 0)), (98, (.9, 0)), (110, (.5, 0))]; HO_ = [(60, (.1, -2.9, .45, 8)), (78, (.0, -3.3, .55, 5)), (90, (-.3, -5.0, 1.1, -3)), (99, (-.4, -6.8, 1.8, -5)), (112, (-.4, -8.0, 2.3, -2))]
+    def cam(f): t_ = np.array(boxm(min(f, FI + 3)) @ Vector((float(path(HX, f)[0]), -.3, 1.15))); q = spline(HO_, f); return t_ + q[:3], t_, q[3]
 fly(cam, 30, [(HIT, .10), (FI, .16)]); rings(SE.ob, [(FI, 1.5, 6., 1.)]); sky("#A9BCC9", "#4A6B86", k=.75); sun(2.1, (.80, .88, 1.)); C.lamp(75., "#FFB765"); wrap_up(haze=.75, haze_color="#9FB3C1", start=24., depth=190.)
