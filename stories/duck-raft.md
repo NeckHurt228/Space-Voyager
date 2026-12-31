@@ -1,6 +1,6 @@
 # Never Fall Asleep In A Shipping Container 🦆
 
-Status: finished. The full Short (71.2 s, 1080x1920, voice, captions, sounds, no music) was rendered from `blender/ducks/` and sent to the user on 31 December 2026. The video itself is not in the repo. The user's idea (container, ocean, rubber ducks, raft of ten thousand). Rival: the ocean.
+Status: finished. The full Short (72.4 s, 1080x1920, voice, captions, sounds, no music) was rendered from `blender/ducks/` and sent to the user on 31 December 2026. Version 2 opens with 1.2 s of the container falling off the ship, seen from close by, before the first word. The video itself is not in the repo. The user's idea (container, ocean, rubber ducks, raft of ten thousand). Rival: the ocean.
 The title keeps the ducks a surprise, only the emoji hints at them.
 
 ## What goes wrong, and what you fix it with
