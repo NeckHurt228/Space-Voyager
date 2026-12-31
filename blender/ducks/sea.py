@@ -103,7 +103,7 @@ def view(pos, c, s):
 
 
 # ---------------------------------------------------------------- splash: drops that melt together into one skin
-def splash(seed=3):
+def splash(seed=3, rows=False):
     """the water that is thrown up. Returns sheets (pairs of points that melt together) and single drops (triads, stretched along their flight)"""
     r = np.random.default_rng(seed); A, B = [], []
     def ring(L, n, f0, r0, out_, up_, size, late=4., lobes=.30):
@@ -113,8 +113,9 @@ def splash(seed=3):
     def column(L, n, f0, r0, up_, size, late=8., side=.35):
         th = r.uniform(0, 2 * math.pi, n); q = r0 * np.sqrt(r.uniform(0, 1, n)); up = up_[0] + (up_[1] - up_[0]) * r.beta(1.2, 1.7, n)
         L.append(np.stack([f0 + r.uniform(0, late, n), q * np.cos(th), q * np.sin(th), np.zeros(n), r.normal(0, side, n) + .4 * np.cos(th), r.normal(0, side, n) + .4 * np.sin(th), up, r.uniform(*size, n)], 1))
-    ring(A, 1700, OUT - 2, .40, (.55, 1.15), (1.2, 4.2), (.019, .030), 5., .36); column(A, 380, OUT - 1, .26, (1.6, 5.6), (.018, .029), 7., .16); ring(A, 1500, IN - 1, .44, (1.0, 1.9), (.9, 2.8), (.018, .029), 4., .36)
-    ring(B, 3400, OUT - 2, .42, (.6, 2.6), (1.4, 5.2), (.004, .013), 6., .2); column(B, 3400, OUT - 1, .34, (1.8, 6.9), (.0035, .012), 10.); ring(B, 3400, IN - 1, .48, (1.2, 3.2), (1.0, 3.6), (.004, .013), 6., .2)
+    ring(A, 5200, OUT - 2, .40, (.55, 1.15), (1.2, 4.2), (.019, .030), 5., .36); column(A, 2600, OUT - 1, .26, (1.6, 5.6), (.018, .029), 7., .16); ring(A, 3000, IN - 1, .44, (1.0, 1.9), (.9, 2.8), (.018, .029), 4., .36)
+    ring(B, 7000, OUT - 2, .42, (.6, 2.6), (1.4, 5.2), (.004, .013), 6., .2); column(B, 8000, OUT - 1, .34, (1.8, 6.9), (.0035, .012), 10.); ring(B, 6000, IN - 1, .48, (1.2, 3.2), (1.0, 3.6), (.004, .013), 6., .2)
+    if rows: return np.concatenate(A), np.concatenate(B)          # only where every drop starts and how fast: the shot lets them fly itself
     def fly(L, life):
         L = np.concatenate(L)
         for f in range(1, NF + 1):

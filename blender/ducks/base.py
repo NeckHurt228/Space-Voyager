@@ -155,12 +155,12 @@ def perform(H, beats, fix=None, blinks=(), seed=0., life=1., cloth_on=True, fold
     hold(H.root)
     if cloth_on and a.get("cloth", "1") != "0": H.ob["cloth"] = cloth.dress(H, "outfit_male_casualsuit04", 0, range(1, NF + 1), os.path.join(CACHE, folder))
 def local(H, p): return np.array(H.M.inverted() @ Vector(np.asarray(p, float).tolist()))          # a place in the world, seen from the person
-def callout(H, q, k=1., gap=.062):
+def callout(H, q, k=1., gap=.074):
     """both hands around the mouth, like calling somebody from far away. The hands follow the head"""
     if k <= .01: return q
     q0 = {x: q[x] for x in ("hL", "hR", "fL", "fR", "mL", "mR", "eL", "eR", "gL", "gR")}; q = dict(q); D, X = H.solve(q); ch, hd = D["spine01"], D["head"]; eye = (H.h["eye.L"] + H.h["eye.R"]) / 2; mouth = eye + np.array([0, -.022, -.066])
     for sd, sg in (("L", 1), ("R", -1)):
-        lo = lambda v: (lambda w: (float(w[0]) * sg, -float(w[1]), float(w[2])))(ch.T @ hd @ np.array(v, float)); q["f" + sd] = lo((sg * .10, -.62, .78)); q["m" + sd] = lo((-sg * .95, -.10, 0)); q["e" + sd] = (1, .1, -.45); q["g" + sd] = (.25, .25, .25, .25, .25, .0)
+        lo = lambda v: (lambda w: (float(w[0]) * sg, -float(w[1]), float(w[2])))(ch.T @ hd @ np.array(v, float)); q["f" + sd] = lo((sg * .30, -.50, .81)); q["m" + sd] = lo((-sg * .93, .12, .25)); q["e" + sd] = (1, .1, -.45); q["g" + sd] = (.10, .06, .07, .09, .12, .0)
     D, X = H.solve(q); at = lambda sg: X["head"] + D["head"] @ (mouth + np.array([sg * gap, -.045, -.010]) - H.h["head"]); q = H.grab(H.grab(q, "L", at(1), .075), "R", at(-1), .075)
     return {**q, **{x: tuple(lerp(np.array(v, float), np.array(q[x], float), min(1., k)).tolist()) for x, v in q0.items()}}
 def fit_light(*people, fill=.55, rim=1.5):
@@ -177,7 +177,7 @@ class Sea:
             for h, l, d, p in ((.16, 17., 8, .3), (.10, 11., -22, 2.)): k = 2 * math.pi / l; z = z + s.amp * h * np.sin(k * (x * math.cos(rad(d)) + y * math.sin(rad(d))) - math.sqrt(9.81 * k) * .8 * t + p)
         for f0, h, cx, cy in s.rings:
             q = (f - f0) / 30; r = np.hypot(x - cx, y - cy)
-            if q > 0: fr = 1.9 * q; z = z + h * np.exp(-((r - fr) / (.35 + .35 * q)) ** 2) * math.exp(-q * .9) * np.cos((r - fr) * 2 * math.pi / .75) * np.minimum(1, r / .25)
+            if q > 0: b_ = max(1., h * 3.); fr = 1.9 * q * b_ ** .5; z = z + h * np.exp(-((r - fr) / ((.35 + .35 * q) * b_)) ** 2) * math.exp(-q * .9) * np.cos((r - fr) * 2 * math.pi / (.75 * b_)) * np.minimum(1, r / (.25 * b_))      # big hits make long waves
         return z + (s.extra(x, y, f) if s.extra else 0.)
     def n(s, x, y, f, e=.05): dx = (s.z(x + e, y, f) - s.z(x - e, y, f)) / (2 * e); dy = (s.z(x, y + e, f) - s.z(x, y - e, f)) / (2 * e); n = np.stack([-dx, -dy, np.ones_like(dx)], -1); return n / np.linalg.norm(n, axis=-1, keepdims=True)
     def sheet(s, name="Sea", c=(0, 0), r0=.10, r1=16, n1=118, level=0., cut=None, S=168, mat=None, frames=None):
@@ -211,36 +211,79 @@ def clockwork(mats, speed=.6):
 
 # ---------------------------------------------------------------- splashes anywhere: rings and columns of water
 SPM = None
-def water_mat():
+def attr(nt, n): q = nt.nodes.new("ShaderNodeAttribute"); q.attribute_name = n; return q.outputs["Fac"]
+def water_mat(glow_=.20):
+    """clear drops with a glint, and white ones full of air"""
     global SPM
-    if SPM is None: SPM = plain("SplashWater", "#D9F4FF", .10, .6); b = next(n for n in SPM.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); lw = SPM.node_tree.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = .45; cl = mix(SPM.node_tree, lw.outputs["Facing"], "#A9DDF2", "#F6FCFF"); SPM.node_tree.links.new(cl, b.inputs["Base Color"]); SPM.node_tree.links.new(cl, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .22
+    if SPM is None:
+        SPM, nt, b = nodes("SplashWater"); wh = attr(nt, "wh"); lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = .5; c = mix(nt, wh, mix(nt, lw.outputs["Facing"], "#B9D9E4", "#EEF7FA"), "#F1F6F8"); nt.links.new(c, b.inputs["Base Color"]); nt.links.new(c, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = glow_; nt.links.new(pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", wh, .52), .06), b.inputs["Roughness"]); setp(b, Specular_IOR_Level=.75); fa_ = nt.nodes.new("ShaderNodeLayerWeight"); fa_.inputs[0].default_value = .5; nt.links.new(pr.mth(nt, "MULTIPLY", pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", wh, .45), .42), rng(nt, fa_.outputs["Facing"], .10, .88, 1., 0.), clamp=True), b.inputs["Alpha"]); SPM.surface_render_method = "BLENDED"
     return SPM
-def crown(n, f0, c, r0, out_, up_, size, late=5., lobes=.30, seed=1, arc=(0, 2 * math.pi)):
-    """a ring of water thrown up and out"""
-    r = np.random.default_rng(seed); th = r.uniform(*arc, n); lob = 1 + lobes * np.sin(th * 6 + r.uniform(0, 6)) + lobes * .6 * np.sin(th * 13 + 1.3); k = r.beta(1.2, 1.1, n); q = r0 * (1 + r.normal(0, .06, n)); up = lerp(up_[0], up_[1], k) * lob; ou = lerp(out_[0], out_[1], r.uniform(0, 1, n))
-    return np.stack([f0 + r.uniform(0, late, n), c[0] + q * np.cos(th), c[1] + q * np.sin(th), np.full(n, c[2]), ou * np.cos(th) + r.normal(0, .1, n), ou * np.sin(th) + r.normal(0, .1, n), up, r.uniform(*size, n)], 1)
+def mist_mat(bright=.10, col="#B4C3CD"):
+    """a cloud of drops too small to see: soft edge, torn inside, lit like a cloud and not like a ball"""
+    m, nt, b = nodes(f"Mist{bright}"); L = nt.links.new; g = nt.nodes.new("ShaderNodeNewGeometry"); lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = .5; soft = pr.mth(nt, "POWER", rng(nt, lw.outputs["Facing"], .0, .80, 1., 0.), 1.6); sp_ = nt.nodes.new("ShaderNodeSeparateXYZ"); L(g.outputs["Position"], sp_.inputs[0]); cb = nt.nodes.new("ShaderNodeCombineXYZ"); L(pr.mth(nt, "ADD", sp_.outputs[0], pr.mth(nt, "MULTIPLY", sp_.outputs[1], .7)), cb.inputs[0]); L(pr.mth(nt, "SUBTRACT", sp_.outputs[2], pr.mth(nt, "MULTIPLY", sp_.outputs[1], .4)), cb.inputs[1]); sc_ = nt.nodes.new("ShaderNodeVectorMath"); sc_.operation = "SCALE"; sc_.name = "MistScale"; L(cb.outputs[0], sc_.inputs[0]); im = nt.nodes.new("ShaderNodeTexImage"); im.image = bpy.data.images.load(os.path.join(pr.SURF, "cloud.png"), check_existing=True); im.image.colorspace_settings.name = "Non-Color"; L(sc_.outputs[0], im.inputs[0]); n1 = im.outputs[0]; al = pr.mth(nt, "MULTIPLY", pr.mth(nt, "MULTIPLY", soft, rng(nt, n1, .36, .66)), attr(nt, "al"), clamp=True); b.inputs["Base Color"].default_value = kit.rgb(col); b.inputs["Emission Color"].default_value = kit.rgb(col); b.inputs["Emission Strength"].default_value = bright; setp(b, Roughness=1., Specular_IOR_Level=0.); L(al, b.inputs["Alpha"]); v = nt.nodes.new("ShaderNodeVectorMath"); v.operation = "MULTIPLY_ADD"; L(g.outputs["Normal"], v.inputs[0]); v.inputs[1].default_value = (.35,) * 3; v.inputs[2].default_value = (-.35, -.45, .65); q = nt.nodes.new("ShaderNodeVectorMath"); q.operation = "NORMALIZE"; L(v.outputs[0], q.inputs[0]); L(q.outputs[0], b.inputs["Normal"]); m.surface_render_method = "BLENDED"; return m
+def crown(n, f0, c, r0, out_, up_, size, late=5., lobes=.30, seed=1, arc=(0, 2 * math.pi), fingers=None):
+    """a ring of water thrown up and out. It tears into fingers: many drops share one way and trail behind each other"""
+    r = np.random.default_rng(seed); K = fingers or max(8, n // 45); T = r.uniform(*arc, K); lob = 1 + lobes * np.sin(T * 6 + r.uniform(0, 6)) + lobes * .6 * np.sin(T * 13 + 1.3); FU = lerp(up_[0], up_[1], r.beta(1.3, 1.2, K)) * lob; FO = lerp(out_[0], out_[1], r.uniform(0, 1, K)); FT = r.uniform(0, late, K) * .7; k = r.integers(0, K, n); u = r.beta(1.5, 1.1, n); loose = r.random(n) < .30; w = np.where(loose, .22, .035 + .05 * (1 - u)); th = T[k] + r.normal(0, 1, n) * w; q = r0 * (1 + r.normal(0, .06, n)); up = FU[k] * (.30 + .75 * u) + r.normal(0, .06, n) * up_[1]; ou = FO[k] * (.55 + .5 * u) + r.normal(0, .05, n) * out_[1]
+    return np.stack([f0 + np.minimum(FT[k] + r.uniform(0, late * .3, n), late), c[0] + q * np.cos(th), c[1] + q * np.sin(th), np.full(n, c[2]), ou * np.cos(th), ou * np.sin(th), np.maximum(up, .1), size[0] + (size[1] - size[0]) * r.beta(1., 2.2, n)], 1)
 def jet(n, f0, f1, p, v, size, spread=.25, seed=2, r0=.03):
     """water sprayed from one place for a while; p and v may be functions of the picture"""
-    r = np.random.default_rng(seed); t = r.uniform(f0, f1, n); P = np.array([p(q) if callable(p) else p for q in t], float) + r.normal(0, r0, (n, 3)); V = np.array([v(q) if callable(v) else v for q in t], float); return np.c_[t, P, V + r.normal(0, spread, (n, 3)), r.uniform(*size, n)]
-def water(name, sheets, drops, floor=None, life=(.72, 1.6), voxel=.021, stop=None, g=9.81, drag=.55):
-    """sheets = drops that melt together into threads, drops = single flying drops. floor(x, y, f) -> height where they vanish; stop(P, f) -> True where something solid ends them"""
-    lag, thick = np.array([0., .010, .021, .034, .049]), np.array([1., .92, .78, .60, .42]); out = []
-    def fl(L, lf):
-        for f in range(1, NF + 1):
-            q = (f - L[:, 0]) / 30; dr = np.exp(-drag * np.maximum(q, 0)); p = L[:, 1:3] + L[:, 4:6] * ((1 - dr) / drag)[:, None]; z = L[:, 3] + L[:, 6] * q - .5 * g * q * q; P = np.c_[p, z]; live = (q > 0) & (q < lf)
-            if floor is not None: live &= z > floor(p[:, 0], p[:, 1], f) - .04
-            if stop is not None: live &= ~stop(P, f)
-            yield f, q, P, np.c_[L[:, 4:6] * dr[:, None], L[:, 6] - g * q], live
-    if len(sheets):
-        L = np.concatenate(sheets); n = len(L); X = np.zeros((NF, n * 10, 3), "f4")
-        for f, q, P, v, live in fl(L, life[0]):
-            rd = np.where(live, L[:, 7] * np.clip(q * 12 + .4, 0, 1) * np.clip(1.15 - q / (life[0] * .86), 0, 1), 0.); P = np.where(live[:, None], P, (0, 0, -60.)); A = (P[:, None] - v[:, None] * lag[None, :, None]).reshape(-1, 3); Q = (rd[:, None] * thick[None]).ravel(); X[f - 1, 0::2] = A; X[f - 1, 1::2] = A + np.c_[Q, np.zeros((n * 5, 2))]
-        out.append(pr.fluid(pr.cached(f"{name}S_{a.get('name', 'shot')}", X, CACHE, sea), X.shape[1] // 2, water_mat(), voxel))
-    if len(drops):
-        L = np.concatenate(drops); n = len(L); X = np.zeros((NF, n * 3, 3), "f4"); rd = L[:, 7]
-        for f, q, P, v, live in fl(L, life[1]): sp = np.linalg.norm(v, axis=1); fw = v / np.maximum(sp, .01)[:, None]; up = np.cross(fw, np.c_[np.sin(rd * 900), np.cos(rd * 900), np.zeros(n)]); up /= np.maximum(np.linalg.norm(up, axis=1), .01)[:, None]; X[f - 1] = sea.triads(P, fw, up, np.where(live, rd * (2 + .24 * np.minimum(sp, 12)), 0.), np.zeros(n))
-        out.append(pr.scatter(pr.cached(f"{name}D_{a.get('name', 'shot')}", X, CACHE, sea), dropcol(), n))
+    r = np.random.default_rng(seed); t = np.sort(r.uniform(f0, f1, n)); P = np.array([p(q) if callable(p) else p for q in t], float) + r.normal(0, r0, (n, 3)); V = np.array([v(q) if callable(v) else v for q in t], float); K = max(6, n // 25); k = np.minimum(((t - f0) / max(f1 - f0, .01) * K).astype(int), K - 1); pul = r.normal(0, spread * .75, (K, 3))[k]; return np.c_[t, P, V + pul + r.normal(0, spread * .55, (n, 3)), size[0] + (size[1] - size[0]) * r.beta(1., 2.2, n)]
+def fall_(L, f, g, drag): q = (f - L[:, 0]) / 30; dr = np.exp(-drag * np.maximum(q, 0)); return q, np.c_[L[:, 1:3] + L[:, 4:6] * ((1 - dr) / drag)[:, None], L[:, 3] + L[:, 6] * q - .5 * g * q * q], np.c_[L[:, 4:6] * dr[:, None], L[:, 6] - g * q]
+class Slots:
+    """rows that live one after the other share the same points, so the files stay small"""
+    def __init__(s, t, life): o = np.argsort(t); b = np.sort(t); s.o = o; s.n = max(1, int((np.searchsorted(b, b + life * 30 + 1.5) - np.arange(len(b))).max())); s.s = np.empty(len(t), int); s.s[o] = np.arange(len(t)) % s.n
+def stream_pc2(name, n, fn):
+    """writes the places of n points picture by picture; fn(f) -> n x 3"""
+    import struct
+    p = os.path.join(CACHE, f"{name}_{a.get('name', 'shot')}.pc2"); only = a.get("only")
+    with open(p, "wb") as h:
+        h.write(struct.pack("<12siiffi", b"POINTCACHE2\0", 1, n, 1., 1., NF))
+        for f in range(1, NF + 1): X = np.asarray(fn(f), "<f4"); X.tofile(h); x0 = X if f == 1 else x0
+    me = bpy.data.meshes.new(name); me.vertices.add(n); me.vertices.foreach_set("co", x0.ravel()); o = pr.link(bpy.data.objects.new(name, me)); pr.cache_mod(o, p); o.visible_shadow = False; return o
+def water(name, sheets, drops, floor=None, life=(.72, 1.6), voxel=.021, stop=None, g=9.81, drag=.55, mist=None, streak=1., fat=1.):
+    """flying water made of very many very small drops. sheets = heavy water: every row is a torn thread, drops = fine spray. floor(x, y, f) -> height where it vanishes;
+    stop(P, f) -> True where something solid ends it. mist = (how many clouds, radius, density, brightness)"""
+    out = []; FAR = np.array([0, 0, -900.])
+    def alive(L, q, P, lf, f):
+        live = (q > 0) & (q < lf)
+        if floor is not None: live &= P[:, 2] > floor(P[:, 0], P[:, 1], f) - .04
+        if stop is not None: live &= ~stop(P, f)
+        return live
+    for part, Ls, lf, K, lagm, k_ in (("S", sheets, life[0], 18, .036, (.07, .40)), ("D", drops, life[1], 5, .016, (.30, .80))):
+        if not len(Ls): continue
+        L = np.concatenate(Ls); n = len(L); S = Slots(L[:, 0], lf); r = np.random.default_rng(len(L)); rs = np.zeros(S.n * K, "f4"); size = np.median(L[:, 7])
+        u = np.tile(np.linspace(0, 1, K), S.n); heavy = r.pareto(3.4, S.n * K) * .13 + k_[0]; rs = np.clip(heavy, k_[0], k_[1]) * size * (1.15 - .55 * u) * fat; white = np.clip(r.normal(.72 if part == "S" else .55, .28, S.n * K), 0, 1); lag = (np.linspace(0, 1, K)[None] + r.uniform(-.5, .5, (S.n, K)) / K) * lagm * streak; dirs = r.normal(0, 1, (S.n, K, 3)); scl = np.clip(L[:, 7] / size, .5, 2.2)
+        def pts(f, L=L, S=S, K=K, lag=lag, dirs=dirs, lf=lf, size=size, scl=scl):
+            q, P, v = fall_(L, f, g, drag); ix = np.nonzero(alive(L, q, P, lf, f))[0]; X = np.tile(FAR, (S.n * K, 1)); s = S.s[ix]; w = size * scl[ix] * (.45 + 2.6 * q[ix]) * np.clip(q[ix] * 14, .3, 1); Y = P[ix][:, None] - v[ix][:, None] * lag[s][..., None] + dirs[s] * w[:, None, None] * .55; X.reshape(S.n, K, 3)[s] = Y; return X
+        o = stream_pc2(name + part, S.n * K, pts); pr.spray(o, rs, white, water_mat()); out.append(o)
+    if mist:
+        n, (r0, r1), dens, br = mist; L = np.concatenate(sheets if len(sheets) else drops); r = np.random.default_rng(5); L = L[np.sort(r.choice(len(L), min(n, len(L)), False))].copy(); L[:, 4:7] *= r.uniform(.45, .95, (len(L), 1)); lf = life[1] * 1.1; S = Slots(L[:, 0], lf); R0 = r.uniform(r0, r1, len(L))
+        def clouds(f):
+            q, P, v = fall_(L, f, g * .55, drag + 1.2); live = (q > 0) & (q < lf); live &= True if floor is None else P[:, 2] > floor(P[:, 0], P[:, 1], f) - R0 * .3; X = np.tile(FAR, (S.n * 3, 1)).reshape(S.n, 3, 3); ix = np.nonzero(live)[0]; Y = np.repeat(P[ix][:, None], 3, 1); Y[:, 1, 0] += R0[ix] * (.35 + 1.1 * np.sqrt(np.clip(q[ix], 0, None))); Y[:, 2, 0] += dens * np.clip(q[ix] * 9, 0, 1) * np.clip(1 - q[ix] / lf, 0, 1) ** 1.3; X[S.s[ix]] = Y; return X.reshape(-1, 3)
+        o = stream_pc2(name + "M", S.n * 3, clouds); m = mist_mat(br); m.node_tree.nodes["MistScale"].inputs[3].default_value = .16 / r1; pr.puffs(o, S.n, m); out.append(o)
     return out
+def stream(name, f0, f1, p, v, r0, r1, life, stop=None, g=9.81, wild=.35, seed=1, rings_=54, seg=20, speed=9.):
+    """a hard jet out of a hole: one rope of water, round and smooth where it leaves, torn further out. p = place, v(f) = speed it leaves with, stop(P, f) as in water()"""
+    s = np.linspace(0, 1, rings_) ** 1.15 * life; th = np.arange(seg) * 2 * math.pi / seg; r = np.random.default_rng(seed); A = [(r.integers(1, 5), r.uniform(18, 60), r.uniform(0, 6.28), r.uniform(.5, 1)) for _ in range(9)]; p = np.array(p, float)
+    def pts(f):
+        t = np.maximum(f / 30 - s, 0); on = (f / 30 - s > f0 / 30) & (f / 30 - s < f1 / 30); V = np.array([v(q * 30) for q in t]); C = p + V * s[:, None] - np.array([0, 0, .5 * g]) * (s ** 2)[:, None]; D = V - np.array([0, 0, g]) * s[:, None]; D /= np.linalg.norm(D, axis=1, keepdims=True); X_ = np.cross(D, (0, 0, 1.)); X_ /= np.linalg.norm(X_, axis=1, keepdims=True); Z_ = np.cross(X_, D); k = s / life; R_ = r0 + (r1 - r0) * k; lum = sum(w * np.sin(m * th[None] + o * t[:, None] + ph) for m, o, ph, w in A) / 4.; Q = R_[:, None] * (1 + lum * (wild * (.25 + 1.6 * k))[:, None]); side = np.cumsum(np.sin(t * 47) * .004 * k + np.sin(t * 83 + 1) * .003 * k)
+        if stop is not None: bad = stop(C, f); on &= ~(np.cumsum(bad) > 1)
+        Q = np.where(on[:, None], np.maximum(Q, .002), 0.); X = C[:, None] + X_[:, None] * (Q * np.cos(th))[..., None] + Z_[:, None] * (Q * np.sin(th) + side[:, None])[..., None]; last = np.nonzero(on)[0]; X[~on] = X[last[-1] if len(last) else 0].mean(0); return X.reshape(-1, 3) if len(last) else np.tile([0, 0, -900.], (rings_ * seg, 1))
+    import struct; path_ = os.path.join(CACHE, f"{name}_{a.get('name', 'shot')}.pc2")
+    with open(path_, "wb") as h:
+        h.write(struct.pack("<12siiffi", b"POINTCACHE2\0", 1, rings_ * seg, 1., 1., NF)); [np.asarray(pts(f), "<f4").tofile(h) for f in range(1, NF + 1)]
+    m, nt, b = nodes("Stream" + name); L = nt.links.new; ti = pr.val(nt, 0., "time"); cb = nt.nodes.new("ShaderNodeCombineXYZ"); L(attr(nt, "ang"), cb.inputs[0]); L(pr.mth(nt, "MULTIPLY", pr.mth(nt, "SUBTRACT", attr(nt, "age"), ti), speed * .55), cb.inputs[1]); st = noise(nt, cb.outputs[0], 1.6, 5, .66, (2.2, 1., 1.)); k = attr(nt, "far"); w = rng(nt, pr.mth(nt, "ADD", st, pr.mth(nt, "MULTIPLY", k, .30)), .44, .66); lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = .45; c = mix(nt, w, mix(nt, lw.outputs["Facing"], "#3E94AE", "#BFE5F0"), "#EEF5F8"); L(c, b.inputs["Base Color"]); L(c, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .16; L(rng(nt, w, 0, 1, .05, .5), b.inputs["Roughness"]); setp(b, Specular_IOR_Level=.8); L(pr.mth(nt, "MAXIMUM", rng(nt, w, 0, 1, .55, .97), lw.outputs["Facing"], clamp=True), b.inputs["Alpha"]); bump(nt, b, st, .6, .02); m.surface_render_method = "DITHERED"
+    F_ = [(i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j) for i in range(rings_ - 1) for j in range(seg)]; o = pr.mesh(name, np.zeros((rings_ * seg, 3)), F_, m); pr.cache_mod(o, path_); o.visible_shadow = False
+    for n_, v_ in (("ang", np.tile(np.sin(th) * 1.0 + np.cos(th) * .7, rings_)), ("age", np.repeat(s, seg)), ("far", np.repeat(s / life, seg))): o.data.attributes.new(n_, "FLOAT", "POINT").data.foreach_set("value", v_.astype("f4"))
+    clockwork([m], 1.); return o
+def wake(name, sea_, way, f0, f1, w0=.20, w1=1.15, life=2.8, k=.62, z0=0.):
+    """the white trail something leaves in the water: a strip along way(f) -> (x, y). Foam is born where it passes, spreads to the sides and breaks up"""
+    T = np.arange(f0, f1 + .1, .5); C = np.array([way(t) for t in T], float); D = np.gradient(C, axis=0); D /= np.maximum(np.linalg.norm(D, axis=1, keepdims=True), 1e-6); N = np.stack([-D[:, 1], D[:, 0]], 1); M = 13; u = np.linspace(-1, 1, M); XY = (C[:, None] + N[:, None] * (u * w1)[None, :, None]).reshape(-1, 2); n = len(XY); X = np.zeros((NF, n, 3), "f4")
+    for f in range(1, NF + 1): X[f - 1] = np.c_[XY, sea_.z(XY[:, 0], XY[:, 1], f) + z0 + .014]
+    m, nt, b = nodes("Wake" + name); L = nt.links.new; ti = pr.val(nt, 0., "time"); pos = nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"]; age = pr.mth(nt, "SUBTRACT", ti, attr(nt, "born")); side = pr.mth(nt, "ABSOLUTE", attr(nt, "side"))
+    def lace(sc_, off): q = nt.nodes.new("ShaderNodeVectorMath"); q.operation = "MULTIPLY_ADD"; L(pos, q.inputs[0]); q.inputs[1].default_value = (sc_, sc_, 0); q.inputs[2].default_value = (off, off * .6, 0); im = nt.nodes.new("ShaderNodeTexImage"); im.image = bpy.data.images.load(os.path.join(pr.SURF, "foam.png"), check_existing=True); im.image.colorspace_settings.name = "Non-Color"; L(q.outputs[0], im.inputs[0]); q = nt.nodes.new("ShaderNodeSeparateColor"); L(im.outputs[0], q.inputs[0]); return q.outputs
+    A, B_ = lace(.38, .1), lace(1.05, .43); tex = pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", A[0], .55), pr.mth(nt, "MULTIPLY", B_[0], .45)); wide = pr.mth(nt, "ADD", w0 / w1, pr.mth(nt, "MULTIPLY", pr.mth(nt, "SQRT", pr.mth(nt, "MAXIMUM", age, 0.)), k)); edge = rng(nt, pr.mth(nt, "DIVIDE", side, wide), .45, 1., 1., 0.); amt = pr.mth(nt, "MULTIPLY", edge, rng(nt, age, .0, .12)); amt = pr.mth(nt, "MULTIPLY", amt, rng(nt, age, .25, life, 1., .0)); amt = pr.mth(nt, "MULTIPLY", amt, rng(nt, side, .85, 1., 1., 0.)); lev = pr.mth(nt, "SUBTRACT", 1.02, pr.mth(nt, "MULTIPLY", amt, .92)); mask = pr.mth(nt, "MULTIPLY", rng(nt, pr.mth(nt, "SUBTRACT", tex, lev), 0, .16), rng(nt, amt, .02, .10)); mask = pr.mth(nt, "MAXIMUM", mask, pr.mth(nt, "MULTIPLY", rng(nt, amt, .2, 1.), .30)); c = mix(nt, rng(nt, mask, .25, .7), "#5DB6CC", pr.FOAM); L(c, b.inputs["Base Color"]); L(c, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .16; setp(b, Roughness=.6, Specular_IOR_Level=.3); L(mask, b.inputs["Alpha"]); m.surface_render_method = "BLENDED"
+    o = pr.mesh("Wake" + name, X[0], [(i * M + j, (i + 1) * M + j, (i + 1) * M + j + 1, i * M + j + 1) for i in range(len(T) - 1) for j in range(M - 1)], m); o.data.attributes.new("born", "FLOAT", "POINT").data.foreach_set("value", np.repeat((T - 1) / 30, M).astype("f4")); o.data.attributes.new("side", "FLOAT", "POINT").data.foreach_set("value", np.tile(u, len(T)).astype("f4")); p = os.path.join(CACHE, f"Wake{name}_{a.get('name', 'shot')}.pc2"); sea.pc2(p, X); pr.cache_mod(o, p); o.visible_shadow = False; clockwork([m], 1.); return o
 _D = {}
 def dropcol():
     if "drop" not in _D: _D["drop"] = pr.drop_col(water_mat())
