@@ -1,6 +1,6 @@
 # Never Fall Asleep In A Shipping Container 🦆
 
-Status: script, voice (70.9 s) and all nine scenes are built in `blender/ducks/`; the final pictures are being rendered. The user's idea (container, ocean, rubber ducks, raft of ten thousand). Rival: the ocean.
+Status: all nine scenes are rendered from `blender/ducks/` (31 December 2026); the full Short (71.2 s, 1080x1920, voice, captions, sounds, no music) is being put together. The video itself is not in the repo. The user's idea (container, ocean, rubber ducks, raft of ten thousand). Rival: the ocean.
 The title keeps the ducks a surprise, only the emoji hints at them.
 
 ## What goes wrong, and what you fix it with

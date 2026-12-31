@@ -18,7 +18,7 @@ The whole Short of `stories/duck-raft.md`: 2137 pictures, 71.2 seconds, 30 per s
 3. Full pictures: the same with `--size 1080x1920 --time-ok --arg name=s8` and without `cloth=0`. About 7 to 9 seconds a picture on 4 cores, 4.5 to 5.5 hours for everything. `s6.py` needs `--arg tracks=1` once: `film.py` reads where the camera leaves the water from `duck_cache/s6/tracks.json`.
    Blender's memory grows with every full-size picture. With 16 GB the system stops it ("exited with code -9") after 100 to 200 pictures. Nothing is lost: run the same command again until the log says `"ok": true`. The shirt is stored per picture, so there is no jump.
 4. `words_full.py transcript.json words_full.json`: one caption per word of the recorded voice.
-5. `film.py folder silent.mp4`: motion blur, joins (whip pan, foam, dark water), edge smoothing, captions.
+5. `film.py folder silent.mp4`: motion blur, joins (whip pan, foam, dark water), edge smoothing, captions. About 9 minutes at full size. Never at the same time as Blender: together they run out of memory. It also takes a range (`1080x1920 246 387`), so a scene can be replaced without doing the rest again; end a piece only at a join (245, 387, 933, 1171, 1354, 1558, 1818) and join the pieces with `ffmpeg -f concat -c copy`.
 6. `sound_film.py mix.wav voice.wav`: every sound made from scratch and lowered under the voice. Then join picture and sound with ffmpeg at -14 LUFS.
 
 Below: the first 10-second preview, which `s6.py` still uses.
