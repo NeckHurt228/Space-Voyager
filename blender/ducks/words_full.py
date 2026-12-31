@@ -8,5 +8,7 @@ for i, (w, s, e) in enumerate(W):
     if w in ("So", "But", "Now", "You", "Every", "He", "And") and i and int(s) in START and START[int(s)] > s: t = START[int(s)]
     if w == "your" and abs(s - 63.60) < .05: t = 63.88
     out.append([round(t, 2), re.sub(r"[.,!?]", "", w)])
+for o in out:
+    if 47.1 < o[0] < 48.9: o.append(.085)                  # the SQUEAK! signs hang where the caption is: these words sit lower
 for i in range(1, len(out)): out[i][0] = max(out[i][0], out[i - 1][0] + .06)
-json.dump(out, open(sys.argv[2], "w")); print(len(out), "words;", " ".join(f"{t:.2f}:{w}" for t, w in out if w in ("So", "But", "Now", "You", "Every", "He")))
+json.dump(out, open(sys.argv[2], "w")); print(len(out), "words;", " ".join(f"{t:.2f}:{w}" for t, w, *_ in out if w in ("So", "But", "Now", "You", "Every", "He")))

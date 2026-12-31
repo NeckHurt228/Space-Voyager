@@ -56,7 +56,7 @@ def grade(im):
 def caption(base, t):
     W, H = base.size; u = W / 1080; SS = 2; w = [w for w in WORDS if w[0] <= t + 1e-6]
     if not w or not w[-1][1]: return
-    w = w[-1]; z = 1 + .12 * max(0, 1 - (t - w[0]) / .10); ft = ImageFont.truetype(FONT, round(76 * u * z * SS)); st = round(5 * u * SS); cp = Image.new("RGBA", (W * SS, int(200 * u * SS))); c = (W * SS / 2, cp.height / 2); d = ImageDraw.Draw(cp); d.text((c[0], c[1] + 5 * u * SS), w[1], font=ft, anchor="mm", fill=(0, 0, 0, 170), stroke_width=st, stroke_fill=(0, 0, 0, 170)); cp = cp.filter(ImageFilter.GaussianBlur(7 * u * SS)); d = ImageDraw.Draw(cp); d.text(c, w[1], font=ft, anchor="mm", fill="#FFFFFF", stroke_width=st, stroke_fill=(16, 20, 28)); cp = cp.resize((W, cp.height // SS), Image.LANCZOS); base.alpha_composite(cp, (0, int(.70 * H - cp.height / 2)))
+    w = w[-1]; z = 1 + .12 * max(0, 1 - (t - w[0]) / .10); ft = ImageFont.truetype(FONT, round(76 * u * z * SS)); st = round(5 * u * SS); cp = Image.new("RGBA", (W * SS, int(200 * u * SS))); c = (W * SS / 2, cp.height / 2); d = ImageDraw.Draw(cp); d.text((c[0], c[1] + 5 * u * SS), w[1], font=ft, anchor="mm", fill=(0, 0, 0, 170), stroke_width=st, stroke_fill=(0, 0, 0, 170)); cp = cp.filter(ImageFilter.GaussianBlur(7 * u * SS)); d = ImageDraw.Draw(cp); d.text(c, w[1], font=ft, anchor="mm", fill="#FFFFFF", stroke_width=st, stroke_fill=(16, 20, 28)); cp = cp.resize((W, cp.height // SS), Image.LANCZOS); base.alpha_composite(cp, (0, int((.70 + (w[2] if len(w) > 2 else 0)) * H - cp.height / 2)))     # a third value moves one word down
 
 
 def frame(im, nxt, f):
