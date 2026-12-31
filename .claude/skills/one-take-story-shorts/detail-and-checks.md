@@ -27,10 +27,15 @@ The user should never have to ask for detail or point at a wrong hand. Both list
 | Something that cuts the water | ends in a ruler-straight line | foam trail plus small spray along the waterline |
 | Contact | hand, foot or tool floats or goes through | print the distance between palm and object, it must be under 1 cm |
 | Cause and size | a small duck in front of a big hole | the plug is wider than the hole, the water visibly stops |
+| Water that hits someone | the jet comes out again behind his back, or a loose piece pops up later | whatever stops the water stops it for good: `stream(..., dead=)` in `base.py`. Spray starts where the jet really hits |
+| Water on a floor | the whole floor turns blue in one picture | a puddle that starts under the splash and spreads |
+| Open mouth | side teeth nearly black, looks rotten | side teeth a little darker than the front ones, never dark (`cast.tooth`) |
 | Leaving | an animal turns on the spot or hops away | a path with speed: turn, swim, wake behind it, sink, gone |
 | Time | three days at sea and still fresh | choose a time that fits how the person looks |
 | Same object later | a board longer than the pallet it came from | measure it, and leave the gap where it was taken out |
 | Gravity and light | white lines at wall edges, things hanging in the air | close the gaps, put things on the ground |
+
+**Look at the finished scene too, big enough.** Small contact sheets hide mistakes: at 270 pixels wide the jet through his chest looked fine. Look at every contact and every water scene at 540 pixels wide or more, every 6 to 10 pictures, and every 2 where something hits something.
 
 ## 3. Sound
 - Real or recorded effects on the exact picture. A sound needs a visible cause.
