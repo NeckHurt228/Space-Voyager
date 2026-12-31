@@ -35,7 +35,7 @@ class Island:
 def moved(M, P, fw, up): m = np.array(M); return P @ m[:3, :3].T + m[:3, 3], fw @ m[:3, :3].T, up @ m[:3, :3].T
 def tri(f, P, fw, up, size):
     """triads with the right model for the distance"""
-    lod = sea.view(P, CAM["axes"](f), size) if CAM.get("axes") else np.zeros(len(P)); return sea.triads(P, fw, up, np.where(lod < 0, 0, size), np.maximum(lod, 0))
+    assert CAM.get("axes"), "call fly() before the ducks: without a camera every duck gets the most detailed model and a picture takes a minute"; lod = sea.view(P, CAM["axes"](f), size); return sea.triads(P, fw, up, np.where(lod < 0, 0, size), np.maximum(lod, 0))
 def skirt(u, v, M=None, wob=0.):
     """the net around the island: u = around, v = from under water up to the inner edge"""
     th = -math.pi / 2 + u * 2 * math.pi; r = R0 + .10 - .72 * v; z = dome(np.minimum(r, R0 + .06)) + .075 + .012 * np.sin(th * 23) - .22 * np.clip(.18 - v, 0, 1); P = np.stack([r * np.cos(th), r * np.sin(th), z], -1)

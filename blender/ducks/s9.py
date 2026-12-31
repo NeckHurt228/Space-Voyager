@@ -25,10 +25,15 @@ flock("Island9", X)
 BM, TM = Tr(0, -.32, topz - .06), Tr(0, -.56, topz - .09); heap("Bed", bed(), BED, BM, IM); heap("Throne", throne(), THR, TM, IM); KING = oneduck(None, .185)
 # ---- the pallet, its longest board, the mast
 PAL = md.pallet(broken=True); r2 = random.Random(3)
-def palm(f):
-    if f >= JOIN: return .86, -1.40, .28, 16
-    return path([(1, (.05, -2.66, -.12, 6)), (UPP, (.05, -2.62, -.02, 18)), (22, (.05, -2.50, .10, 34)), (28, (.05, -2.50, .06, 32)), (36, (.05, -2.30, .42, 54)), (40, (.05, -2.30, .38, 52)), (TOPP, (.05, -2.09, .77, 72)), (59, (.05, -2.05, .74, 70))], f)
-move(PAL, lambda f: (lambda q: IM(f) @ Tr(q[0], q[1], q[2]) @ Rx(q[3]) @ Rz(3 * math.sin(f * .5) * (f < 56)))(palm(f)))
+TILT = lambda f: float(path([(1, 24), (UPP, 28), (22, 42), (28, 38), (36, 58), (40, 55), (TOPP, 76), (59, 74)], f)); PM = {}
+def hang(f):
+    """the pallet hangs from his real hands; in the second half it lies on the island"""
+    if f >= JOIN: return IM(f) @ Tr(.86, -1.40, .28) @ Rx(16)
+    if f not in PM:
+        q = B.Q[f]; D, X_ = B.solve(q); P = []
+        for sd in "LR": v = q["f" + sd]; sg = B.L[sd]["sg"]; P.append(X_["wrist." + sd] + human.nrm(D["spine01"] @ np.array([v[0] * sg, -v[1], v[2]], float)) * .085 * B.scale)
+        w = [np.array(where(f) @ Vector(p_.tolist())) for p_ in P]; d = w[0] - w[1]; PM[f] = Tr(*((w[0] + w[1]) / 2)) @ Rz(math.degrees(math.atan2(d[1], d[0]))) @ Rx(TILT(f)) @ Tr(0, -.40, -.13)
+    return PM[f]
 BOA = md.board(long=ML_, wide=.115); base0 = np.array([MAST[0], MAST[1], mz])
 def boardm(f): w = 3.0 * math.exp(-max(0, f - THUNK) * .12) * math.sin((f - THUNK) * .9) if f >= THUNK else 0; return IM(f) @ Tr(*base0) @ Ry(ANG(f) - 90 + w)
 move(BOA, boardm); show([BOA], (JOIN, NF))
@@ -38,7 +43,7 @@ rig(IM, sail, a.get("name", "s9"), TIE - 6, TIE, TIE + 20)
 md.ropes("Net9", lambda u, v, f: skirt(u, v, IM(f)), 96, 6, NF, CACHE, sea, md.rope_mat(), .0125, 60, a.get("name", "s9"))
 # ---- the boy
 B = boy(.35); ST = dict(tL=(.10, .10, 0), tR=(.10, -.10, 0)); SQ = dict(hip=(0, -.16, -.42), tL=(.14, .10, 0), tR=(.14, .04, 0), kn=(.6, .6))
-pull = PO(**SQ, spine=(46, 0, 0), head=(-22, 0, 0), eye=(0, -14), hR=(.05, .60, -.50), hL=(.05, .60, -.50), eR=(1, -.3, -.2), eL=(1, -.3, -.2), fR=(-.1, .5, -.9), fL=(-.1, .5, -.9), mR=(-.2, -.9, -.4), mL=(-.2, -.9, -.4), gR="fist", gL="fist", face=FC["effort"]); heave_ = PO(pull, hip=(0, -.20, -.22), spine=(24, 0, 0), head=(-14, 0, 0), face=FC["shout"]); got = PO(**ST, spine=(-3, 0, 0), head=(4, 0, 0), hR=(.10, .55, -.25), hL=(.10, .55, -.25), eR=(1, -.3, -.3), eL=(1, -.3, -.3), fR=(-.1, .8, -.5), fL=(-.1, .8, -.5), mR=(-.3, -.9, 0), mL=(-.3, -.9, 0), gR="fist", gL="fist", face=FC["grin"])
+pull = PO(**SQ, spine=(54, 0, 0), head=(-26, 0, 0), eye=(0, -14), hR=(.10, .86, -.34), hL=(.10, .86, -.34), eR=(1, -.3, -.2), eL=(1, -.3, -.2), fR=(-.1, .5, -.9), fL=(-.1, .5, -.9), mR=(-.2, -.9, -.4), mL=(-.2, -.9, -.4), gR="fist", gL="fist", face=FC["effort"]); heave_ = PO(pull, hip=(0, -.20, -.22), spine=(24, 0, 0), head=(-14, 0, 0), face=FC["shout"]); got = PO(**ST, spine=(-3, 0, 0), head=(4, 0, 0), hR=(.10, .55, -.25), hL=(.10, .55, -.25), eR=(1, -.3, -.3), eL=(1, -.3, -.3), fR=(-.1, .8, -.5), fL=(-.1, .8, -.5), mR=(-.3, -.9, 0), mL=(-.3, -.9, 0), gR="fist", gL="fist", face=FC["grin"])
 push = PO(tL=(.09, .20, 0), tR=(.09, -.20, .02), hip=(0, .04, -.05), spine=(12, 0, 10), head=(-14, 0, 6), hR=(.10, .55, .45), hL=(.10, .60, .30), eR=(1, -.2, -.5), eL=(1, -.2, -.5), fR=(-.1, .4, .9), fL=(-.1, .4, .9), mR=(0, 1, 0), mL=(0, 1, 0), gR=(.3, .5, .5, .5, .5, 0), gL=(.3, .5, .5, .5, .5, 0), face=FC["effort"]); crou = PO(push, tL=(.13, .14, 0), tR=(.13, -.08, 0), hip=(0, -.10, -.34), kn=(.4, .4), spine=(28, 0, 14), head=(-8, 0, 8)); push2 = PO(push, tL=(.09, -.20, .02), tR=(.09, .20, 0)); dust = PO(**ST, spine=(-4, 0, 14), head=(-8, 0, 16), hR=(-.05, .42, .02), hL=(-.05, .42, .02), eR=(1, -.2, -.5), eL=(1, -.2, -.5), fR=(-.5, .7, .3), fL=(-.5, .7, .3), mR=(-.8, 0, .3), mL=(-.8, 0, -.3), gR="flat", gL="flat", face=FC["proud"])
 tie1 = PO(tL=(.07, .04, .02), tR=(.07, -.02, .02), yL=(4, 26), yR=(4, 26), hip=(0, .02, .04), spine=(-8, 0, 0), head=(-26, 0, 0), eye=(0, 12), hR=(.06, .30, .92), hL=(.06, .30, .92), eR=(1, -.2, 0), eL=(1, -.2, 0), fR=(-.3, .2, 1), fL=(-.3, .2, 1), mR=(-.2, 1, 0), mL=(-.2, 1, 0), gR="fist", gL="fist", face=FC["effort"]); tie2 = PO(tie1, hR=(.22, .24, .84), hL=(-.02, .36, .96), spine=(-8, 6, 6), head=(-26, 0, 8)); down = PO(tie1, hR=(.14, .52, .20), hL=(.14, .52, .20), hip=(0, 0, -.08), yL=(4, 0), yR=(4, 0), spine=(8, 0, 0), head=(-4, 0, 0), face=FC["shout"])
 show_ = PO(**ST, hR=(.30, -.05, -.42), eR=(1, -.5, 0), fR=(-.8, .4, -.3), mR=(-.8, -.3, 0), gR="fist", hL=(.62, .20, .52), eL=(.6, -.2, -.8), fL=(.7, .3, .7), mL=(-.3, .5, .6), gL="splay", spine=(-6, 0, 12), head=(-4, 0, -4), face=FC["laugh"]); arms = PO(**ST, hR=(-.12, .34, -.10), hL=(-.12, .36, -.02), eR=(1, .1, -.5), eL=(1, .1, -.5), fR=(-1, .15, .15), fL=(-1, .15, .1), mR=(0, -1, 0), mL=(0, -1, 0), gR="flat", gL="flat", spine=(-7, 0, -8), head=(-2, 0, -4), face=FC["proud"])
@@ -55,16 +60,16 @@ FAR = []
 def mix(q, g, k): return {**q, **{n: tuple(lerp(np.array(q[n], float), np.array(g[n], float), k)) for n in ("hL", "hR")}}
 def fix(q, f):
     g = None
-    if f < JOIN: q_ = palm(f); m = IM(f) @ Tr(q_[0], q_[1], q_[2]) @ Rx(q_[3]); g, k = [m @ Vector((-.24, .38, .13)), m @ Vector((.24, .38, .13))], 1
-    elif f <= THUNK + 5: m = boardm(f); g, k = [m @ Vector((-.02, -.02, HS - .24)), m @ Vector((-.02, -.02, HS))], 1 - sm(THUNK + 1, THUNK + 5, f)
+    if f < JOIN: return q
+    if f <= THUNK + 5: m = boardm(f); g, k = [m @ Vector((-.02, -.02, HS - .24)), m @ Vector((-.02, -.02, HS))], 1 - sm(THUNK + 1, THUNK + 5, f)
     elif TIE - 6 <= f <= TIE + 26: m = IM(f) @ YARD; w = math.sin(f * .75); g, k = [m @ Vector((.06 + .035 * w, -.03, .02 - .05 * w)), m @ Vector((-.06 + .035 * w, -.03, .02 + .05 * w))], sm(TIE - 6, TIE - 1, f) * (1 - sm(TIE + 21, TIE + 26, f))
     if g is None: return q
     gq = B.grab(B.grab(q, "R", local(B, g[0])), "L", local(B, g[1])); FAR.append((round(max(np.linalg.norm(gq["hL"]), np.linalg.norm(gq["hR"])), 2), f)) if k > .9 else None; return mix(q, gq, k)
 mv = [(1, 0, pull), (UPP, 8, heave_), (22, 5, pull), (28, 7, heave_), (36, 4, PO(heave_, spine=(30, 0, 0))), (39, 7, got), (52, 5, PO(got, head=(6, 0, 10)))] + [(JOIN, 0, crou), (LIFT, 6, push)] + [(LIFT + 7 + 5 * i, 4, push2 if i % 2 == 0 else push) for i in range(5)] + [(THUNK + 2, 6, dust), (TIE - 7, 6, tie1)] + [(TIE + 5 * i, 4, tie2 if i % 2 == 0 else tie1) for i in range(5)] + [(TIE + 25, 6, down), (FILL + 2, 8, show_), (FILL + 24, 8, arms), (FILL + 36, 7, show_)]
-perform(B, [(1, BED[0] - 1, mv, where), (BED[0], BED[1], [(1, 0, lieb), (12, 8, lieb2)], where), (THR[0], NF, [(1, 0, king), (9, 7, king2), (20, 7, king3)], where)], fix, seed=8.3, blinks=(20, 60, 108, 172, 212, 244), folder="cloth_s9"); fit_light(B); print('KIT farthest reach (1 = arm straight)', sorted(FAR, reverse=True)[::6][:9])
+perform(B, [(1, BED[0] - 1, mv, where), (BED[0], BED[1], [(1, 0, lieb), (12, 8, lieb2)], where), (THR[0], NF, [(1, 0, king), (9, 7, king2), (20, 7, king3)], where)], fix, seed=8.3, blinks=(20, 60, 108, 172, 212, 244), folder="cloth_s9"); fit_light(B); move(PAL, hang); print('KIT pallet edge heights', [round((hang(f) @ Vector((0, .40, .13))).z, 2) for f in (1, 12, 22, 30, 46)]); print('KIT farthest reach (1 = arm straight)', sorted(FAR, reverse=True)[::6][:9])
 crowned(B, KING, lambda f: f >= THR[0], where)
 # ---- water
-up_ = lambda q: (.05 + 0 * q, -2.62, .02); PW = [jet(1300, 28, 44, up_, (0, -.2, 1.7), (.006, .015), .9, 3, .28)]; dr = lambda q: np.array(IM(q) @ Vector((.05, *palm(q)[1:3]))) + (0, -.10, -.25); PD = [jet(1800, 26, 46, up_, (0, -.2, 2.3), (.004, .012), 1.1, 4, .30), jet(1500, 30, 66, dr, (0, 0, -.2), (.004, .010), .2, 5, .28)]; water("Pal", PW, PD, floor=lambda x, y, f: SE.z(x, y, f), voxel=.020)
+up_ = lambda q: (.05 + 0 * q, -2.62, .02); PW = [jet(1300, 28, 44, up_, (0, -.2, 1.7), (.006, .015), .9, 3, .28)]; dr = lambda q: np.array(hang(int(q)) @ Vector((.4 * math.sin(q * 91.), -.38, .05))); PD = [jet(1800, 26, 46, up_, (0, -.2, 2.3), (.004, .012), 1.1, 4, .30), jet(1500, 30, 59, dr, (0, 0, -.2), (.004, .010), .2, 5, .28)]; water("Pal", PW, PD, floor=lambda x, y, f: SE.z(x, y, f), voxel=.020)
 rr = np.random.default_rng(5); nf = 300; t_ = rr.uniform(0, 6.28, nf); q_ = rr.uniform(3.6, 15, nf); far_ = np.stack([q_ * np.cos(t_), q_ * np.sin(t_)], 1); far_ = far_[~((abs(far_[:, 0]) < 1.5) & (far_[:, 1] < 0))]; nf = len(far_); X = np.zeros((NF, nf * 3, 3), "f4"); fy = rr.uniform(0, 6.28, nf)
 for f in range(1, NF + 1): fw, up = frame3(np.stack([np.cos(fy), np.sin(fy), 0 * fy], 1), SE.n(far_[:, 0], far_[:, 1], f)); X[f - 1] = tri(f, np.c_[far_, SE.z(far_[:, 0], far_[:, 1], f) - .03], fw, up, np.full(nf, SZ))
 flock("Far9", X); del X
