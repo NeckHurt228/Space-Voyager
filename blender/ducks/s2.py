@@ -20,7 +20,8 @@ def fix(q, f):
     if f < DO: return q
     k = sm(DO, DO + 6, f) * (1 - sm(127, 133, f)); g = dict(q)
     if k > 0:
-        for sd, sg in (("R", -1), ("L", 1)): d = back_(sd, f); g["f" + sd], g["m" + sd], g["e" + sd], g["g" + sd] = (-.04, 1, .10 + 1.6 * d), (0, .12 + 1.4 * d, -1), (1, -.35, -.75), human.HAND["fist"]; g = B.grab(g, sd, local(B, (md.L - .050 - d, -.32 + .115 * sg, 1.235 + .03 * sg + .35 * d)), .092)
+        # the wrist stays in line with the forearm: it cocks upwards on the way back and is almost straight at the hit
+        for sd, sg in (("R", -1), ("L", 1)): d = back_(sd, f); u = .34 + 5.5 * d; g["f" + sd], g["m" + sd], g["e" + sd], g["g" + sd] = (-.04, 1, u), (0, u, -1), (1, -.25, -.45), human.HAND["fist"]; g = B.grab(g, sd, local(B, (md.L - .050 - d, -.32 + .115 * sg, 1.235 + .03 * sg + .35 * d)), .092)
         q = {**q, **{n: tuple(lerp(np.array(q[n], float), np.array(g[n], float), k)) if n[0] != "g" else g[n] for n in ("hL", "hR", "fL", "fR", "mL", "mR", "eL", "eR", "gL", "gR")}}
         if f in hit: D, X_ = B.solve(q); sd = "R" if f in HITS["R"] else "L"; TIPS.append([round(float(v), 3) for v in B.M @ Vector((X_[f"finger3-2.{sd}"]).tolist())])
     return callout(B, q, sm(131, 138, f))
