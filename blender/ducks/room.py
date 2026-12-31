@@ -27,7 +27,9 @@ class Room:
             x = -2.88 + 2.72 * u; k = np.sin(np.pi * np.clip(u, 0, 1)); wd = .10 + 1.0 * k ** .7; y = .13 + (v - .5) * wd; z = 1.80 - .98 * k ** .85 + np.where(v < .5, .02, .66) * k * (2 * np.abs(v - .5)) ** 2.4; P = np.stack([x, y, z], -1)
             if M: m = np.array(M(f)); P = P @ m[:3, :3].T + m[:3, 3]
             return P
-        s.net = md.ropes(name, fn, 15, 9, NF if M else 1, CACHE, sea, md.rope_mat(), .010, 34, a.get("name", "shot")); return s.net
+        s.net = md.ropes(name, fn, 15, 9, NF if M else 1, CACHE, sea, md.rope_mat(), .010, 34, a.get("name", "shot"))
+        if not M: s.net.parent = s.root          # hangs in the container, so it tips, slides and falls with it
+        return s.net
     def lamp(s, energy, color="#FFC477", sw=None):
         o = lamp((0, 0, -.56), energy, color, .05, s.lampbox)
         if sw:
