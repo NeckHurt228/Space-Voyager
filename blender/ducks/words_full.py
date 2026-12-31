@@ -3,6 +3,7 @@ import sys, json, re
 START = {4: 5.40, 7: 8.25, 12: 13.10, 16: 16.60, 20: 21.20, 23: 23.50, 25: 25.60, 30: 31.10, 34: 34.70, 38: 39.05, 44: 45.20, 48: 48.95}
 W = [(w["word"].strip(), float(w["start"]), float(w["end"])) for w in json.load(open(sys.argv[1]))["words"]]; out = []
 for i, (w, s, e) in enumerate(W):
+    if i and re.sub(r"\W", "", w).lower() == re.sub(r"\W", "", W[i - 1][0]).lower(): continue       # speech recognition sometimes hears the last word of a sentence twice
     t = s
     if w in ("So", "But", "Now", "You", "Every", "He", "And") and i and int(s) in START and START[int(s)] > s: t = START[int(s)]
     if w == "your" and abs(s - 63.60) < .05: t = 63.88
