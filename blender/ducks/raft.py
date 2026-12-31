@@ -48,6 +48,10 @@ def brick(a_, b_, s_, l): return np.arange(a_ + (s_ / 2 if l % 2 else 0), b_ + 1
 def furniture(rows): return np.array([(x + rf.normal(0, .005), y + rf.normal(0, .006), z + rf.normal(0, .004), F_ + rf.normal(0, .13)) for x, y, z in rows])
 bed = lambda: furniture([(x, y, .05 + .095 * l) for l in range(3) for y in np.arange(-.40, .41, .115) for x in brick(-.88, .88, .092, l)] + [(-.90 - .09 * k, y, .30 + .088 * l) for k in range(2) for l in range(5) for y in brick(-.40, .40, .115, l + k)] + [(.92, y, .30 + .088 * l) for l in range(2) for y in brick(-.40, .40, .115, l)])
 throne = lambda: furniture([(x, y, .05 + .092 * l) for l in range(5) for y in np.arange(-.30, .31, .115) for x in brick(-.35, .35, .090, l)] + [(sx * (.44 + .085 * k), y, .06 + .088 * l) for sx in (-1, 1) for k in range(2) for l in range(8) for y in brick(-.34, .28, .115, l + k)] + [(x, .38 + .115 * k, .08 + .088 * l) for k in range(2) for l in range(17) for x in brick(-.50 + max(0, l - 12) * .075, .50 - max(0, l - 12) * .075, .090, l + k)] + [(sx * .50, .42, 1.17 + .10 * l) for sx in (-1, 1) for l in range(3)])
+def armrest(H, q, sd):
+    """the palm lies on top of the duck armrest (he sits at throne place + (0, -.12, .06))"""
+    return H.grab({**q, "e" + sd: (.85, -.75, .05)}, sd, np.array([(1 if sd == "L" else -1) * .475, -.15, .748]), .075)
+SPOTS[(.28, .40, -.42)] = armrest
 def heap(name, pts, span, M0, IM, pop=6):
     """ducks that make furniture: they pop up from the island, the lowest first"""
     r = np.random.default_rng(len(pts)); n = len(pts); X = np.zeros((NF, n * 3, 3), "f4"); sz = SZ * r.uniform(.96, 1.05, n); ti_ = r.normal(0, .06, (n, 2)); ph = r.uniform(0, 6.28, n); o_ = pts[:, 2].argsort().argsort() / n
@@ -56,7 +60,7 @@ def heap(name, pts, span, M0, IM, pop=6):
     return flock(name, X)
 def sheet(u, v, f, dn=1., wi=1., flap=0.):
     """the sail: u across, v from the yard down. dn = how far it hangs down, wi = wind in it (belly to the front, -Y)"""
-    vv = v * dn; x = (u - .5) * 2 * SW_ * (1 + .16 * vv * wi); fl = (1 - min(1, wi)) * (.045 * np.sin(u * 13 + f * .35 + v * 4) + .03 * np.sin(u * 23 - f * .5)) * np.minimum(1, vv * 3) + (wi * .012 + flap) * np.sin(u * 40 + v * 9 + f * 1.3); be = -.58 * wi * np.sin(np.pi * np.clip(.10 + .84 * vv, 0, 1)) * (1 - (2 * u - 1) ** 2 * .72); return np.stack([x, be + fl - .02, -vv * SH_ + .10 * wi * vv * (1 - np.abs(2 * u - 1))], -1)
+    vv = v * dn; x = (u - .5) * 2 * SW_ * (1 + .16 * vv * wi); fl = (1 - min(1, wi)) * (.045 * np.sin(u * 13 + f * .35 + v * 4) + .03 * np.sin(u * 23 - f * .5)) * np.minimum(1, vv * 3) + (wi * .012 + flap) * np.sin(u * 40 + v * 9 + f * 1.3); be = .58 * wi * np.sin(np.pi * np.clip(.10 + .84 * vv, 0, 1)) * (1 - (2 * u - 1) ** 2 * .72); be = -be * (1 + (be / .52) ** 4) ** -.25; return np.stack([x, be + fl - .02, -vv * SH_ + .10 * wi * vv * (1 - np.abs(2 * u - 1))], -1)
 def rig(IM, fn, name, t_yard=1, t_sheet=1, t_ties=1, nu=44, nv=44):
     """yard, plastic sheet and ropes. fn(f) -> (dn, wi, flap)"""
     Y = md.board(long=1.35, wide=.075, thick=.026); move(Y, lambda f: IM(f) @ Tr(-.675, MAST[1] - .035, mz + YZ) @ Ry(90)); show([Y], (t_yard, NF)); U, V = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing="ij"); X = np.zeros((NF, nu * nv, 3), "f4")

@@ -89,8 +89,29 @@ class Human:
         for sd in "LR":
             sg = 1 if sd == "L" else -1; S_, E_, W_ = h[f"upperarm01.{sd}"], h[f"lowerarm01.{sd}"], h[f"wrist.{sd}"]; u, l = nrm(E_ - S_), nrm(W_ - E_); n = nrm(np.cross(u, l)); K3, K2, K5 = h[f"finger3-1.{sd}"], h[f"finger2-1.{sd}"], h[f"finger5-1.{sd}"]; f = nrm(K3 - W_); side = nrm(K2 - K5); tip = s.t[f"finger3-3.{sd}"] - K3; m = nrm(np.cross(f, side)); m = m * (1 if float(tip @ m) > 0 else -1)
             H_, N_, A_ = h[f"upperleg01.{sd}"], h[f"lowerleg01.{sd}"], h[f"foot.{sd}"]; hu, hl = nrm(N_ - H_), nrm(A_ - N_); hn = nrm(np.cross(hu, hl)) if np.linalg.norm(np.cross(hu, hl)) > .02 else np.array([1., 0, 0]); hn = hn if hn[0] > 0 else -hn
-            s.L[sd] = dict(sg=sg, a=np.linalg.norm(E_ - S_), b=np.linalg.norm(W_ - E_), u=u, l=l, n=n, f=f, m=m, side=side, la=np.linalg.norm(N_ - H_), lb=np.linalg.norm(A_ - N_), hu=hu, hl=hl, hn=hn, foot=A_)
+            s.L[sd] = dict(sg=sg, a=np.linalg.norm(E_ - S_), b=np.linalg.norm(W_ - E_), u=u, l=l, n=n, f=f, m=m, side=side, la=np.linalg.norm(N_ - H_), lb=np.linalg.norm(A_ - N_), hu=hu, hl=hl, hn=hn, foot=A_); s.L[sd]["fist"] = s.fistthumb(sd)
         s.height = float(max(s.toblend(s.V[:13380])[:, 2])); s.reach = s.L["L"]["a"] + s.L["L"]["b"]
+    def fistthumb(s, sd):
+        """how the thumb has to turn so that in a fist it lies across the first joints of the index and middle finger, instead of hanging down"""
+        h = s.h; g = s.L[sd]; m, f = g["m"], g["f"]; J = {}; G = HAND["fist"]
+        for k in (2, 3):
+            p = [h[f"finger{k}-{j}.{sd}"] for j in (1, 2, 3)] + [s.t[f"finger{k}-3.{sd}"]]; td = nrm(p[1] - p[0]); td = nrm(td - m * float(td @ m)); ck = np.cross(td, m); r = np.eye(3); x = p[0]; out = [x]
+            for j in (1, 2, 3): r = r @ rot(ck, (72, 92, 62)[j - 1] * G[k - 1]); x = x + r @ (p[j] - p[j - 1]); out.append(x)
+            J[k] = out
+        T = [h[f"finger1-{j}.{sd}"] for j in (1, 2, 3)] + [s.t[f"finger1-3.{sd}"]]; td = nrm(T[3] - T[0]); c = nrm(-g["side"] * .75 + m * .66); a_ = nrm(np.cross(td, c)); unit = float(np.linalg.norm(J[3][1] - J[3][0])); fat = .46 * unit
+        ip, tip = J[2][1] * .45 + J[2][2] * .55 + m * fat, J[3][1] * .5 + J[3][2] * .5 + m * fat * .92
+        def cost(v):
+            r = rot(v[:3], float(np.linalg.norm(v[:3]))) if np.linalg.norm(v[:3]) > 1e-6 else np.eye(3); x = T[0] + r @ (T[1] - T[0]); r = r @ rot(a_, v[3]); y = x + r @ (T[2] - T[1]); r = r @ rot(a_, v[4]); z = y + r @ (T[3] - T[2]); pad = r @ nrm(c - td * float(c @ td))
+            return (2.2 * np.sum((y - ip) ** 2) + 3 * np.sum((z - tip) ** 2)) / unit ** 2 + .10 * float(1 + pad @ m) + 2e-5 * float(v[:3] @ v[:3]) + .002 * sum(max(0, -b) ** 2 + max(0, b - 80) ** 2 for b in v[3:])
+        v = np.array([*(a_ * 20), 30., 30.]); best = cost(v); step = 24.
+        while step > .4:
+            hit = False
+            for i in range(5):
+                for d in (step, -step):
+                    w = v.copy(); w[i] += d; e = cost(w)
+                    if e < best: v, best, hit = w, e, True
+            step = step if hit else step * .5
+        return v
     def solve(s, q):
         """pose dictionary -> turn of every bone (character space) and the root move"""
         D, X = {}, {}; h = s.h; leg = s.L["L"]["la"] + s.L["L"]["lb"]; hip = np.array([q["hip"][0], -q["hip"][1], q["hip"][2]]) * leg; D["root"] = eul(*q["hipr"]); X["root"] = h["root"] + hip
@@ -116,8 +137,9 @@ class Human:
                 n1 = f"finger{k}-1.{sd}"
                 if k == 1:
                     td = nrm(s.t[f"finger1-3.{sd}"] - h[f"finger1-1.{sd}"]); c = nrm(-g["side"] * .75 + g["m"] * .66); a_ = np.cross(td, c); an = (18, 34, 44)
-                    r = np.eye(3)
-                    for j in (1, 2, 3): r = r @ rot(a_, an[j - 1] * G[0]); go(f"finger1-{j}.{sd}", Dh @ r)
+                    r = np.eye(3); wf = max(0., min(1., (G[0] - .6) / .65)); wf = wf * wf * (3 - 2 * wf); fv = g["fist"]; G0 = min(G[0], .85) if wf else G[0]
+                    for j in (1, 2, 3):
+                        t_ = nrm(a_) * an[j - 1] * G0 * (1 - wf) + (fv[:3] if j == 1 else nrm(a_) * fv[j + 1]) * wf; n_ = float(np.linalg.norm(t_)); r = r @ rot(t_ if n_ > 1e-6 else a_, n_); go(f"finger1-{j}.{sd}", Dh @ r)
                 else:
                     td = h[f"finger{k}-2.{sd}"] - h[n1]; td = nrm(td - g["m"] * float(td @ g["m"])); ck = np.cross(td, g["m"]); w = max(0., min(1., (G[k - 1] - .4) / .5))      # every finger bends around its own axis, and the spread closes as it curls
                     off = math.degrees(math.atan2(float(np.cross(td, g["f"]) @ g["m"]), float(td @ g["f"]))) * w

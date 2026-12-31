@@ -171,7 +171,7 @@ tick("before ducks"); X = np.concatenate([keep("flock", lambda: sea.ducks(cam_ax
 # ---------------------------------------------------------------- water: surface, splash, bubbles, rays, foam rings
 SEA = pr.sea_mesh(sea, CACHE); SEA.visible_shadow = False; tick("sea")
 wsrc = open(os.path.join(HERE, "base.py")).read(); wn_ = dict(np=np, bpy=bpy, pr=pr, os=os, math=math, kit=kit, sea=sea, NF=F_, CACHE=CACHE, a=a, lerp=lerp, plain=pr.plain); exec("from cast import nodes, mix, rng, noise, bump, setp\n" + wsrc[wsrc.index("SPM = None\ndef attr("):wsrc.index("def stream(name,")], wn_)          # the flying water of base.py
-WA, WB = sea.splash(rows=True); wn_["water"]("Splash", [WA], [WB], floor=lambda x, y, f: sea.height(x, y, f), life=(1.0, 1.5), mist=(700, (.25, .8), .20, .10), streak=1.2, fat=1.25); tick("splash")
+WA, WB = sea.splash(rows=True); wn_["water"]("Splash", [WA], [WB], floor=lambda x, y, f: sea.height(x, y, f), life=(1.0, 1.5), mist=(700, (.25, .8), .085, .10), streak=1.2, fat=1.05); tick("splash")
 at = lambda f: np.array(root(f)[0] + root(f)[1] @ Vector((0, 0, CH * .55))); B_ = keep("bubbles", lambda: sea.bubbles([(.62, F0 - 4, OUT, at, .15), (.16, 1, F0 + 8, lambda f: at(f) + np.array((0, -.12, .55)), .06), (.22, 1, OUT, lambda f: np.array((-.8, 4.2, -8.4 - .03 * f)), .8)]), [np.round(at(f), 3).tolist() for f in range(1, OUT, 9)]); tick("splash, bubbles"); pr.scatter(pr.cached("BubbleTrail", B_, CACHE, sea), pr.bubble_col(), B_.shape[1] // 3)
 RAYS = pr.shafts(); DEEP = pr.deep_group(); DOME = pr.dome(cam, DEEP); CROSS = next(f for f in range(OUT, OUT + 20) if camera(f)[0][2] > float(sea.height(*camera(f)[0][:2], f)) + .03); print("camera leaves the water at", CROSS)
 for o in RAYS + [DOME, bpy.data.objects["BubbleTrail"]]: o.hide_render = False; o.keyframe_insert("hide_render", frame=1); o.hide_render = True; o.keyframe_insert("hide_render", frame=CROSS)
@@ -183,7 +183,7 @@ sn = SEA.data.materials[0].node_tree
 for k, (f0, sp, s0) in zip("12", ((OUT, 1.5, 1.2), (IN, 1.6, 1.35))):
     r_, s_ = sn.nodes["ringR" + k].outputs[0], sn.nodes["ringS" + k].outputs[0]
     for f in range(1, F_ + 1, 3): q = max(0, f - f0) / 30; r_.default_value = .5 + sp * 1.6 * (1 - math.exp(-.8 * q)); s_.default_value = s0 * math.exp(-.95 * q) if f >= f0 else 0.; r_.keyframe_insert("default_value", frame=f); s_.keyframe_insert("default_value", frame=f)
-wet = pr.caustics([m for m in bpy.data.materials if m.use_nodes and m.name.split(".")[0] in ("Skin", "Tee", "Denim", "HairLock", "Shoe", "WetCard", "Steel", "SteelD", "Floor")])
+wet = pr.caustics([m for m in bpy.data.materials if m.use_nodes and m.name.split(".")[0] in ("Skin", "Tee", "Denim", "HairLock", "ShoeUpper", "ShoeSole", "WetCard", "Steel", "SteelD", "Floor")])
 for m in wet: m.node_tree.nodes["caustic"].outputs[0].default_value = {"Skin": .16, "Steel": .16, "SteelD": .10, "WetCard": .13}.get(m.name.split(".")[0], .26); m.node_tree.nodes["caustic"].outputs[0].keyframe_insert("default_value", frame=1); m.node_tree.nodes["caustic"].outputs[0].default_value = 0.; m.node_tree.nodes["caustic"].outputs[0].keyframe_insert("default_value", frame=CROSS); hold(m.node_tree)
 for m in wet + [SEA.data.materials[0]]:
     t = m.node_tree.nodes["time"].outputs[0]
@@ -205,7 +205,7 @@ for f, s0, dp, k, c in ((1, 2.2, 15., 0., "#0B6F9A"), (CROSS, 16., 260., .55, "#
     ms.start, ms.depth = s0, dp; mul.inputs[1].default_value = k; csock.default_value = kit.rgb(c); ms.keyframe_insert("start", frame=f); ms.keyframe_insert("depth", frame=f); mul.inputs[1].keyframe_insert("default_value", frame=f); csock.keyframe_insert("default_value", frame=f)
 hold(sc.world); hold(cg); kw = DEEP.nodes["wet"].outputs[0]
 for f, v in ((1, 1.), (CROSS, 0.)): kw.default_value = v; kw.keyframe_insert("default_value", frame=f)
-hold(DEEP); [pr.hazed(m, DEEP) for m in bpy.data.materials if m.use_nodes and m.users and any(n.type == "BSDF_PRINCIPLED" for n in m.node_tree.nodes) and m is not SPM]
+hold(DEEP); [pr.hazed(m, DEEP) for m in bpy.data.materials if m.use_nodes and m.users and any(n.type == "BSDF_PRINCIPLED" for n in m.node_tree.nodes) and m is not wn_["SPM"]]
 if a.get("tracks"):
     from bpy_extras.object_utils import world_to_camera_view as w2c
     T = []

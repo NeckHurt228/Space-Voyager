@@ -20,6 +20,11 @@ The user should never have to ask for detail or point at a wrong hand. Both list
 | Check | Wrong | Right |
 |---|---|---|
 | Hands | flat or pointing fingers on a knock | fist with the knuckles on the surface, one hand after the other. Shh = one finger. Shouting = hands beside the mouth, not across the nose |
+| Fist | the thumb hangs down like a hook | the thumb lies across the first two fingers (`human.py` does this for every "fist") |
+| Hands on the hips, on an armrest | fists hang in the air next to the body | write the hand value `HIP` or the armrest value, `base.py` (`SPOTS`) puts the hand on the real place |
+| Cloth and sails | a gust blows the sail through the chair in front of it | look at the picture with the strongest wind, from behind |
+| Clothes and shoes | one flat colour | toe cap, seams, stitches, dirt above the sole (`sneakers()` in `base.py`) |
+| Something that cuts the water | ends in a ruler-straight line | foam trail plus small spray along the waterline |
 | Contact | hand, foot or tool floats or goes through | print the distance between palm and object, it must be under 1 cm |
 | Cause and size | a small duck in front of a big hole | the plug is wider than the hole, the water visibly stops |
 | Leaving | an animal turns on the spot or hops away | a path with speed: turn, swim, wake behind it, sink, gone |

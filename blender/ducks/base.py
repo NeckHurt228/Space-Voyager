@@ -107,9 +107,24 @@ def dampen(H, wet):
         for m in o.data.materials:
             b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None); k = m.name.split(".")[0]
             if b and k in WETK: setp(b, Roughness=lerp(*WETK[k], wet), Specular_IOR_Level=lerp(.35, .5, wet))
+def sneakers(H, up, cap, tab, sole, line):
+    """worn canvas shoes instead of one flat colour: rubber toe cap, heel tab, stitched seams, elastic at the sides, weave, scuffs, and dirt above the sole"""
+    o = H.ob["shoes_shoes05"]; me = o.data; P = np.zeros(len(me.vertices) * 3, "f4"); me.attributes["rest"].data.foreach_get("vector", P); P = P.reshape(-1, 3); mi = np.zeros(len(me.polygons), int); me.polygons.foreach_get("material_index", mi); k = np.zeros(len(P), bool)
+    for f in me.polygons:
+        if mi[f.index] < 2: k[list(f.vertices)] = True
+    Q = P[k & (P[:, 0] > 0)]; lo, hi = Q.min(0), Q.max(0); cx, hw = (lo[0] + hi[0]) / 2, (hi[0] - lo[0]) / 2
+    def base(name):
+        m, nt, b = nodes(name); L = nt.links.new; co = cast.rest(nt); s = nt.nodes.new("ShaderNodeSeparateXYZ"); L(co, s.inputs[0]); M = lambda op, p, q=None, r=None: (lambda n: (setattr(n, "operation", op), [L(v, n.inputs[i]) if hasattr(v, "is_linked") else setattr(n.inputs[i], "default_value", v) for i, v in enumerate((p, q, r)) if v is not None], n.outputs[0])[-1])(nt.nodes.new("ShaderNodeMath"))
+        return m, nt, b, co, M, rng(nt, s.outputs[1], float(lo[1]), float(hi[1])), M("DIVIDE", M("SUBTRACT", M("ABSOLUTE", s.outputs[0]), float(cx)), float(hw)), rng(nt, s.outputs[2], float(lo[2]), float(hi[2]))
+    m, nt, b, co, M, u, w, h = base("ShoeUpper"); toe = M("ADD", u, M("MULTIPLY", M("MULTIPLY", w, w), .10)); near = lambda v, at, wd: rng(nt, M("ABSOLUTE", M("SUBTRACT", v, at)), wd * .55, wd, 1., 0.); dash = M("GREATER_THAN", M("SINE", M("MULTIPLY", w, 46.)), -.25)
+    side = M("MULTIPLY", M("MULTIPLY", near(u, .50, .085), rng(nt, M("ABSOLUTE", w), .42, .46)), rng(nt, h, .40, .44)); c = mix(nt, side, up, line); c = mix(nt, M("MULTIPLY", side, M("GREATER_THAN", M("SINE", M("MULTIPLY", u, 620.)), .1)), c, "#6B6B70"); c = mix(nt, rng(nt, u, .855, .86), c, tab); c = mix(nt, rng(nt, toe, .272, .276, 1., 0.), c, cap)
+    seams = M("MAXIMUM", M("MAXIMUM", near(toe, .278, .008), near(u, .855, .008)), M("MULTIPLY", near(u, .855, .0), 0.)); c = mix(nt, M("MULTIPLY", seams, .75), c, line); st = M("MULTIPLY", M("MAXIMUM", near(toe, .305, .007), near(u, .83, .007)), dash); c = mix(nt, M("MULTIPLY", st, .85), c, "#FBF7EC")
+    d1, d2 = noise(nt, co, 34, 5, .65), noise(nt, co, 120, 3, .6); c = mix(nt, rng(nt, d1, .35, .75, 0., .30), c, mix(nt, .5, up, "#5A4A34")); c = mix(nt, M("MULTIPLY", rng(nt, M("ADD", h, M("MULTIPLY", d1, .30)), .18, .46, .75, 0.), rng(nt, d2, .30, .60)), c, "#6A5C48"); nt.links.new(c, b.inputs["Base Color"]); setp(b, Roughness=.72, Specular_IOR_Level=.3, Sheen_Weight=.12); nt.links.new(rng(nt, toe, .272, .276, .38, .76), b.inputs["Roughness"])
+    weave = M("MULTIPLY", M("ADD", M("SINE", M("MULTIPLY", u, 900.)), M("SINE", M("MULTIPLY", w, 420.))), .10); bump(nt, b, M("SUBTRACT", M("ADD", weave, M("MULTIPLY", d2, .5)), M("MULTIPLY", M("MAXIMUM", seams, st), 1.6)), .35, .0016); o.data.materials[0] = m
+    m, nt, b, co, M, u, w, h = base("ShoeSole"); d1 = noise(nt, co, 40, 5, .65); c = mix(nt, rng(nt, M("ABSOLUTE", M("SUBTRACT", h, .20)), .010, .018, .85, 0.), sole, line); c = mix(nt, rng(nt, d1, .42, .70, 0., .60), c, "#75685A"); c = mix(nt, rng(nt, h, .02, .09, .55, 0.), c, "#3B352E"); nt.links.new(c, b.inputs["Base Color"]); setp(b, Roughness=.6, Specular_IOR_Level=.35); bump(nt, b, M("ADD", M("SINE", M("MULTIPLY", u, 260.)), d1), .20, .001); o.data.materials[1] = m; return H
 def boy(wet=1., name="Kid"):
     """the hero: red shirt with a white band. Returns the person, his root empty and what sits on his head"""
-    root = pr.empty(name=name + "Root"); cast.TEE = "#A8141C"; H = cast.kid(root); looks.blush(H, .5); looks.innermouth(H); H.hair = "hair_short02"; dark = wet > .5; H.ob["hair_locks"] = looks.locks(H, name + "Hair", cast.hairm("#2A150A" if dark else "#41230F", "#7A4A22" if dark else "#A2662F")); dampen(H, wet); return person(H, root)
+    root = pr.empty(name=name + "Root"); cast.TEE = "#A8141C"; H = sneakers(cast.kid(root), "#EFB814", "#F1EBDC", "#D89A0C", "#EFE9DB", "#6E4A06"); looks.blush(H, .5); looks.innermouth(H); H.hair = "hair_short02"; dark = wet > .5; H.ob["hair_locks"] = looks.locks(H, name + "Hair", cast.hairm("#2A150A" if dark else "#41230F", "#7A4A22" if dark else "#A2662F")); dampen(H, wet); return person(H, root)
 def person(H, root):
     KH = pr.empty(par=root, name="Head"); H.fixed = [(KH, "head", (0, -.045, H.height - .155), None), (H.ob["hair_locks"], "head", (0, 0, 0), None)] + getattr(H, "extra", []); H.KH = KH; return H
 def friend(name="Pal"):
@@ -121,7 +136,7 @@ def friend(name="Pal"):
     b = mh.bw(V); z0 = b[:13380, 2].min(); HH = b[:13380, 2].max() - z0; T = "outfit_male_casualsuit04"
     mats = {T: ([cast.tee("#1D5FC4", stripe="#FFD54A", z=(HH * .700, HH * .716)), cast.denim(T + "_dye.jpg", T + "_normal.jpg", "#8A7A5C")], cl), "shoes_shoes05": ([plain("Shoe", "#E8E6E0", .45, coat=.15), plain("Sole", "#3A3A3C", .5), plain("Sock", "#F3F1EC", .85, .2)], shoe), "hair_short02": cast.cutout("hair_short02_dye.png", "#C79A4A", .45, .3, 1.5), "eyebrows_eyebrow001": cast.flat("Brow", "#8A6228"), "eyelashes_eyelashes01": cast.flat("Lash", "#3A2412"), "eyes_high-poly": cast.eyes("green"), "teeth_teeth_base": ([cast.tooth(), plain("Gum", "#B9545A", .4)], cast.gums), "tongue_tongue01": plain("Tongue", "#C9525A", .35)}
     SOL = {"eyebrows_eyebrow001": dict(img="eyebrows_eyebrow001.png", r=5, th=.35), "eyelashes_eyelashes01": dict(img="eyelashes_eyelashes01.png", r=8, th=.24, lift=.0005, upper=True)}
-    H = human.Human(name.lower(), V, cast.skin("skin_young_caucasian_male.jpg", "#FFF3E8", blush="#FF9A84"), list(mats), mats, root, 1.045, face_gain=.86, solid=SOL); looks.blush(H, .4); looks.innermouth(H); H.hair = "hair_short02"; H.ob["hair_locks"] = looks.locks(H, name + "Hair", cast.hairm("#A57A34", "#DDB765"), seed=11, side=-1.)
+    H = human.Human(name.lower(), V, cast.skin("skin_young_caucasian_male.jpg", "#FFF3E8", blush="#FF9A84"), list(mats), mats, root, 1.045, face_gain=.86, solid=SOL); sneakers(H, "#C9CBCB", "#E9E5DA", "#2C5FA8", "#E3DED1", "#3A3F49"); looks.blush(H, .4); looks.innermouth(H); H.hair = "hair_short02"; H.ob["hair_locks"] = looks.locks(H, name + "Hair", cast.hairm("#A57A34", "#DDB765"), seed=11, side=-1.)
     for m_ in H.ob[T].data.materials:                            # his seams are blue, not red
         if not m_.name.startswith("Tee"): continue
         for n_ in m_.node_tree.nodes:
@@ -138,6 +153,14 @@ def friend(name="Pal"):
             for j in range(k): u = 2 * math.pi * j / k; q = r + .0028 * math.cos(u); v.append((c[0] * 1.06 + q * math.cos(t), -.036 + .0028 * math.sin(u) + .06 * abs(c[0] * 1.06 + q * math.cos(t)) ** 1.0, q * .94 * math.sin(t)))
         f = [(i * k + j, i * k + (j + 1) % k, ((i + 1) % n) * k + (j + 1) % k, ((i + 1) % n) * k + j) for i in range(n) for j in range(k)]; pr.mesh("Rim", v, f, fr, G); sg = 1 if c[0] > 0 else -1; pr.slab((sg * (abs(c[0]) * 1.06 + r + .006), .012, .004), (.0018, .042, .0022), fr, G, 0)
     pr.slab((0, -.035, .004), (.007, .002, .002), fr, G, 0); H.extra = [(G, "head", tuple(mid), None)]; return person(H, root)
+HIP = (.30, -.05, -.42)                                              # a pose that says this for a hand means: hand on the hip
+def hiphand(H, q, sd):
+    """the fist really rests on the hip bone: knuckles against the side of the trousers, thumb up, elbow out"""
+    sg = 1 if sd == "L" else -1; h = H.h; z = h["upperleg01.L"][2] + .062 * H.height
+    if not hasattr(H, "waist"): v = H.toblend(H.V[:13380]); k = (np.abs(v[:, 2] - z) < .02) & (np.abs(v[:, 0]) < .14 * H.height); H.waist = float(np.abs(v[k, 0]).max()) + .014; H.waisty = float((v[k, 1].min() + v[k, 1].max()) / 2)
+    q = dict(q); q["f" + sd], q["m" + sd], q["e" + sd], q["g" + sd] = (-.86, .30, -.42), (-.10, -.85, -.35), (1, -.62, .10), human.HAND["fist"]; D, X = H.solve(q)
+    return H.grab(q, sd, X["root"] + D["root"] @ (np.array([sg * H.waist, H.waisty - .02, z]) - h["root"]), .082)
+SPOTS = {HIP: hiphand}                                                # hand values that stand for a real place: the hand is put there
 def perform(H, beats, fix=None, blinks=(), seed=0., life=1., cloth_on=True, folder="cloth"):
     """beats = [(first picture, last picture, moves with pictures counted from 1 in this beat, place)], place(f) -> (location, turn in degrees) or a matrix.
     A person may jump between beats, so every beat ends under a whip or a wipe. fix(q, f) can put a hand on something."""
@@ -145,6 +168,7 @@ def perform(H, beats, fix=None, blinks=(), seed=0., life=1., cloth_on=True, fold
     for o, *_ in H.fixed: o.animation_data_clear()
     H.root.rotation_mode = "XYZ"; prev = None; H.Q = {}
     for i, (s, e, mv, place) in enumerate(beats):
+        for sd in "LR": mv = [(m0, d, SPOTS.get(tuple(p.get("h" + sd, ())), lambda H_, p_, s_: p_)(H, p, sd)) for m0, d, p in mv]
         mv = [(m0, d, {**p, "face": {**{n: 0. for n in names}, **p.get("face", {})}}) for m0, d, p in mv]; _, Q = act.poses(mv, e - s + 1, [b - s + 1 for b in blinks if s <= b <= e], seed + i * 3.1, life)
         for f in range(s, e + 1):
             m = place(f)
@@ -268,7 +292,9 @@ def stream(name, f0, f1, p, v, r0, r1, life, stop=None, g=9.81, wild=.35, seed=1
     def pts(f):
         t = np.maximum(f / 30 - s, 0); on = (f / 30 - s > f0 / 30) & (f / 30 - s < f1 / 30); V = np.array([v(q * 30) for q in t]); C = p + V * s[:, None] - np.array([0, 0, .5 * g]) * (s ** 2)[:, None]; D = V - np.array([0, 0, g]) * s[:, None]; D /= np.linalg.norm(D, axis=1, keepdims=True); X_ = np.cross(D, (0, 0, 1.)); X_ /= np.linalg.norm(X_, axis=1, keepdims=True); Z_ = np.cross(X_, D); k = s / life; R_ = r0 + (r1 - r0) * k; lum = sum(w * np.sin(m * th[None] + o * t[:, None] + ph) for m, o, ph, w in A) / 4.; Q = R_[:, None] * (1 + lum * (wild * (.25 + 1.6 * k))[:, None]); side = np.cumsum(np.sin(t * 47) * .004 * k + np.sin(t * 83 + 1) * .003 * k)
         if stop is not None: bad = stop(C, f); on &= ~(np.cumsum(bad) > 1)
-        Q = np.where(on[:, None], np.maximum(Q, .002), 0.); X = C[:, None] + X_[:, None] * (Q * np.cos(th))[..., None] + Z_[:, None] * (Q * np.sin(th) + side[:, None])[..., None]; last = np.nonzero(on)[0]; X[~on] = X[last[-1] if len(last) else 0].mean(0); return X.reshape(-1, 3) if len(last) else np.tile([0, 0, -900.], (rings_ * seg, 1))
+        Q = np.where(on[:, None], np.maximum(Q, .002), 0.); X = C[:, None] + X_[:, None] * (Q * np.cos(th))[..., None] + Z_[:, None] * (Q * np.sin(th) + side[:, None])[..., None]; last = np.nonzero(on)[0]
+        if len(last): X[:last[0]] = X[last[0]].mean(0); X[last[-1] + 1:] = X[last[-1]].mean(0)
+        return X.reshape(-1, 3) if len(last) else np.tile([0, 0, -900.], (rings_ * seg, 1))
     import struct; path_ = os.path.join(CACHE, f"{name}_{a.get('name', 'shot')}.pc2")
     with open(path_, "wb") as h:
         h.write(struct.pack("<12siiffi", b"POINTCACHE2\0", 1, rings_ * seg, 1., 1., NF)); [np.asarray(pts(f), "<f4").tofile(h) for f in range(1, NF + 1)]
@@ -282,7 +308,7 @@ def wake(name, sea_, way, f0, f1, w0=.20, w1=1.15, life=2.8, k=.62, z0=0.):
     for f in range(1, NF + 1): X[f - 1] = np.c_[XY, sea_.z(XY[:, 0], XY[:, 1], f) + z0 + .014]
     m, nt, b = nodes("Wake" + name); L = nt.links.new; ti = pr.val(nt, 0., "time"); pos = nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"]; age = pr.mth(nt, "SUBTRACT", ti, attr(nt, "born")); side = pr.mth(nt, "ABSOLUTE", attr(nt, "side"))
     def lace(sc_, off): q = nt.nodes.new("ShaderNodeVectorMath"); q.operation = "MULTIPLY_ADD"; L(pos, q.inputs[0]); q.inputs[1].default_value = (sc_, sc_, 0); q.inputs[2].default_value = (off, off * .6, 0); im = nt.nodes.new("ShaderNodeTexImage"); im.image = bpy.data.images.load(os.path.join(pr.SURF, "foam.png"), check_existing=True); im.image.colorspace_settings.name = "Non-Color"; L(q.outputs[0], im.inputs[0]); q = nt.nodes.new("ShaderNodeSeparateColor"); L(im.outputs[0], q.inputs[0]); return q.outputs
-    A, B_ = lace(.38, .1), lace(1.05, .43); tex = pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", A[0], .55), pr.mth(nt, "MULTIPLY", B_[0], .45)); wide = pr.mth(nt, "ADD", w0 / w1, pr.mth(nt, "MULTIPLY", pr.mth(nt, "SQRT", pr.mth(nt, "MAXIMUM", age, 0.)), k)); edge = rng(nt, pr.mth(nt, "DIVIDE", side, wide), .45, 1., 1., 0.); amt = pr.mth(nt, "MULTIPLY", edge, rng(nt, age, .0, .12)); amt = pr.mth(nt, "MULTIPLY", amt, rng(nt, age, .25, life, 1., .0)); amt = pr.mth(nt, "MULTIPLY", amt, rng(nt, side, .85, 1., 1., 0.)); lev = pr.mth(nt, "SUBTRACT", 1.02, pr.mth(nt, "MULTIPLY", amt, .92)); mask = pr.mth(nt, "MULTIPLY", rng(nt, pr.mth(nt, "SUBTRACT", tex, lev), 0, .16), rng(nt, amt, .02, .10)); mask = pr.mth(nt, "MAXIMUM", mask, pr.mth(nt, "MULTIPLY", rng(nt, amt, .2, 1.), .30)); c = mix(nt, rng(nt, mask, .25, .7), "#5DB6CC", pr.FOAM); L(c, b.inputs["Base Color"]); L(c, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .16; setp(b, Roughness=.6, Specular_IOR_Level=.3); L(mask, b.inputs["Alpha"]); m.surface_render_method = "BLENDED"
+    A, B_ = lace(.38, .1), lace(1.05, .43); tex = pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", A[0], .55), pr.mth(nt, "MULTIPLY", B_[0], .45)); wide = pr.mth(nt, "ADD", w0 / w1, pr.mth(nt, "MULTIPLY", pr.mth(nt, "SQRT", pr.mth(nt, "MAXIMUM", age, 0.)), k)); edge = rng(nt, pr.mth(nt, "DIVIDE", side, wide), .45, 1., 1., 0.); amt = pr.mth(nt, "MULTIPLY", edge, rng(nt, age, .0, .12)); amt = pr.mth(nt, "MULTIPLY", amt, rng(nt, age, .25, life, 1., .0)); amt = pr.mth(nt, "MULTIPLY", amt, rng(nt, side, .85, 1., 1., 0.)); lev = pr.mth(nt, "SUBTRACT", 1.02, pr.mth(nt, "MULTIPLY", amt, .92)); mask = pr.mth(nt, "MULTIPLY", rng(nt, pr.mth(nt, "SUBTRACT", tex, lev), 0, .16), rng(nt, amt, .02, .10)); mask = pr.mth(nt, "MAXIMUM", mask, pr.mth(nt, "MULTIPLY", rng(nt, amt, .2, 1.), .30)); c = mix(nt, rng(nt, mask, .30, .95), "#6FBFD2", pr.FOAM); L(c, b.inputs["Base Color"]); L(c, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .16; setp(b, Roughness=.6, Specular_IOR_Level=.3); L(mask, b.inputs["Alpha"]); m.surface_render_method = "BLENDED"
     o = pr.mesh("Wake" + name, X[0], [(i * M + j, (i + 1) * M + j, (i + 1) * M + j + 1, i * M + j + 1) for i in range(len(T) - 1) for j in range(M - 1)], m); o.data.attributes.new("born", "FLOAT", "POINT").data.foreach_set("value", np.repeat((T - 1) / 30, M).astype("f4")); o.data.attributes.new("side", "FLOAT", "POINT").data.foreach_set("value", np.tile(u, len(T)).astype("f4")); p = os.path.join(CACHE, f"Wake{name}_{a.get('name', 'shot')}.pc2"); sea.pc2(p, X); pr.cache_mod(o, p); o.visible_shadow = False; clockwork([m], 1.); return o
 _D = {}
 def dropcol():
