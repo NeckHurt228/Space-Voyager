@@ -45,4 +45,4 @@ def soak(objs, f0=HIT - 1, f1=HIT + 12):
             d = nt.nodes.new("ShaderNodeVectorMath"); d.operation = "SCALE"; L(src, d.inputs[0]); L(pr.mth(nt, "SUBTRACT", 1., pr.mth(nt, "MULTIPLY", k, .42)), d.inputs[3]); L(d.outputs[0], c0); r0 = b.inputs["Roughness"]; rs = r0.links[0].from_socket if r0.links else r0.default_value; L(pr.mth(nt, "MULTIPLY", rs, pr.mth(nt, "SUBTRACT", 1., pr.mth(nt, "MULTIPLY", k, .72))), r0)
     lin_mats = [bpy.data.materials[n].node_tree for n in done]; [lin(nt) for nt in lin_mats]
 soak([o for o in tree(SH) + [q for q in tree(C.box.root) if "Floor" not in q.name]])
-fly(cam, 30, [(HIT, .22), (FI, .16)]); sky("#A9BCC9", "#4A6B86", k=.75); sun(2.1, (.80, .88, 1.)); C.lamp(75., "#FFB765"); wrap_up(haze=.75, haze_color="#9FB3C1", start=24., depth=190.); SE and SE.show(sc)
+fly(cam, 30, [(HIT, .22), (FI, .16)]); sky("#A9BCC9", "#4A6B86", k=.75); sun(2.1, (.80, .88, 1.)); C.lamp(75., "#FFB765"); stormsea.air(.75, "#9FB3C1", 24., 190.); wrap_up(haze=0.); SE and SE.show(sc)
