@@ -25,6 +25,7 @@ The user should never have to ask for detail or point at a wrong hand. Both list
 | Shirt | skin comes through the collar or sleeve for 2 or 3 pictures in a fast turn | `B.cloth_kw = dict(ease=.0105)` before `perform`, and give the turn 9 pictures instead of 6 |
 | Arms and legs | a forearm goes through his own thigh when he squats and lifts: 5 pictures are enough to look broken | `joints.py` measures arm against leg, body and the other arm in every picture. Wide things are gripped outside the knees |
 | Shirt over trousers | a blue spot in the red shirt when a thigh lifts, or the hem vanishes between the legs when he sits | `over()` and `pants()` in `base.py` do this for everybody. Measure with a step of 5 pictures |
+| Looking into a sleeve | arm up, and the white band shows from the inside: the shirt is empty, because hidden skin is left out | `lining()` in `base.py` gives every shirt an inside without the band. Measure with `work/inside.sh` |
 | Fist | the thumb hangs down like a hook | the thumb lies across the first two fingers (`human.py` does this for every "fist") |
 | Hands on the hips, on an armrest | fists hang in the air next to the body | write the hand value `HIP` or the armrest value, `base.py` (`SPOTS`) puts the hand on the real place |
 | Cloth and sails | a gust blows the sail through the chair in front of it | look at the picture with the strongest wind, from behind |

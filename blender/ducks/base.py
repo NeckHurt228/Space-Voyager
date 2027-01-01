@@ -180,7 +180,7 @@ def perform(H, beats, fix=None, blinks=(), seed=0., life=1., cloth_on=True, fold
             q = Q[f - s]; H.Q[f] = q; H.apply(q, f)
             for o, bone, rest, turn in H.fixed: H.place(o, bone, rest, turn); o.keyframe_insert("location", frame=f); o.keyframe_insert("rotation_euler", frame=f)
     hold(H.root)
-    if cloth_on and a.get("cloth", "1") != "0": H.ob["cloth"] = cloth.dress(H, "outfit_male_casualsuit04", 0, range(1, NF + 1), os.path.join(CACHE, folder), starts=tuple(b[0] - 1 for b in beats[1:]), **getattr(H, "cloth_kw", {})); pants(H); over(H)          # H.cloth_kw = dict(ease=.0105): more room, for fast turns where skin comes through the collar
+    if cloth_on and a.get("cloth", "1") != "0": H.ob["cloth"] = cloth.dress(H, "outfit_male_casualsuit04", 0, range(1, NF + 1), os.path.join(CACHE, folder), starts=tuple(b[0] - 1 for b in beats[1:]), **getattr(H, "cloth_kw", {})); pants(H); over(H); lining(H)          # H.cloth_kw = dict(ease=.0105): more room, for fast turns where skin comes through the collar
 def pants(H, deep=.013):
     """the trousers under the shirt go a little inwards, more the further they are under it: bending and big steps would push them through the cloth"""
     from mathutils.kdtree import KDTree
@@ -189,6 +189,14 @@ def pants(H, deep=.013):
         _, j, d = t.find(p)
         if d < .06: H.under[i] = dh[j]
     u = np.clip((H.under - .004) / .030, 0, 1); X = X - N * (deep * u * u * (3 - 2 * u))[:, None]; assert me.shape_keys is None; me.vertices.foreach_set("co", X.ravel()); me.update(); human.EXTRA.setdefault("people", []).append(H); print("KIT trousers under the shirt:", int((u > 0).sum()), "points")
+def lining(H):
+    """the inside of the shirt has no white band: with a lifted arm the camera looks into the sleeve, and there is no body in there to hide it"""
+    o = H.ob["cloth"]; ms = o.data.materials; m = ms[0].copy(); q = m.node_tree.nodes.get("Stripe")
+    if q is None: return
+    for i in q.inputs:
+        for l in list(i.links): m.node_tree.links.remove(l)
+        i.default_value = 0.
+    m.name = "TeeInside"; ms.append(m); o.modifiers["thick"].material_offset = len(ms) - 1
 def over(H, gap=.0045, reach=.055):
     """the shirt lies on the trousers: wherever a thigh or the seat pushes up under the hem, the cloth is lifted out, and its neighbours go along softly"""
     import struct; from mathutils.bvhtree import BVHTree

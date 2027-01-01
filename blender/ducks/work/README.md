@@ -11,6 +11,7 @@ On Windows use Git Bash, or rewrite `r.sh`, `full5.sh` and `watch.sh` in Python 
 | `film.sh`, `finish3.sh`, `finish4.sh out.mp4` | scenes to film, pieces that end at the hidden joins, then sound and a file every phone plays |
 | `stl.py`, `sheet.py`, `old.py` | contact sheets: of test pictures, of a film, of an old scene |
 | `crosses.py`, `../joints.py`, `pokes.sh` | arm through leg or body, broken wrists, trousers through the shirt |
+| `inside.sh step scene[:first:last]` | where the camera can look into a sleeve and see the white band from inside |
 | `poke.py` | where the wide sea looks out above the simulated water |
 | `chin.py`, `lip.py`, `lip2.py` | how deep the shark lies in the water, worked out without rendering. Pattern for every big body in the sea |
 | `check_film.py file part parts`, `check_sound.sh file` | repeated pictures, jumps, size; loudness and silent gaps to the last second |
