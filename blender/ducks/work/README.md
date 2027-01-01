@@ -1,4 +1,6 @@
 # Tools for rendering, checking and repairing
+**Use `story3d.py` of the skill `one-take-story-shorts` instead** (render, fix, film, check, hands, clothes). This folder is how the duck film was made before that command existed. Still in use from here: `pokechk.py` and `inside.py`.
+
 Made while building the duck film on a Linux machine without a graphics card. Set `WORK` to a working folder first. In it: `blenderkit/Blender Kit` (the user's own kit, not in this repo), `chars` (people data), `chk`, `full`, `deliver`, `pose`, `poke`.
 On Windows use Git Bash, or rewrite `r.sh`, `full5.sh` and `watch.sh` in Python first: they read the process list and that part only works on Linux.
 

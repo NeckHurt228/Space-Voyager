@@ -55,7 +55,7 @@ Found by ourselves in the same video, same kind of mistake: he walked through th
 | "Before fixing the problem, explain" | When they ask why something is the way it is, answer that first, then fix |
 | "how come that it's been already like 5-7 hours?" / "so now you are basically fixing your own mistakes along the way?" | Find the mistakes BEFORE the long render. Small, choppy draft of the whole video first, the user corrects it, all scenes pass the checks, only then the long render |
 | "just keep on rendering, fixing mistakes along the way" / "send me the full video when it's done" | Once they said yes: no more questions, no extra ideas, fix what is broken, send the finished file itself |
-| "keep the ability for me to improve and fix the video details" | Every scene can be rendered and replaced alone. Say which seconds change and how long it takes |
+| "keep the ability for me to improve and fix the video details" / "I want to be able to tweak it if there is something to fix in the video" | They name a second and say what is wrong, nothing more. Only those pictures are rendered again, by [fixing.md](fixing.md). Say which seconds change and how long it takes |
 | "make sure my next video will be rendered on my pc, not on cloud pc" | See `CLAUDE.md`. In a cloud session, say so before any long render |
 | "Right now I speak to you through phone" | Short, plain English, times as a clock time, no technical words |
 
@@ -69,5 +69,5 @@ Found by ourselves in the same video, same kind of mistake: he walked through th
 | Loudness | -14 LUFS, peaks below -1.2 dB, effects lowered under the voice |
 | File | H.264, at most 16 Mb/s, AAC 192k, sound exactly as long as the picture |
 | Hero | the boy: brown hair, red shirt with a white band, blue trousers, yellow and white shoes. Same look in every video |
-| Tools | `blender/ducks/work/README.md`: render queue, repair of single scenes, all checks |
+| Tools | `scripts/story3d.py` of this skill: draft, render, repair of single moments, film, all checks |
 | Title | keeps the twist a surprise, only the emoji hints at it |

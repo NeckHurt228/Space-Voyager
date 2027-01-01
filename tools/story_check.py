@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Check a story script against the measured shape of the Davee3D Shorts.
 
-  python3 tools/story_check.py script.txt [--format becomes|hide] [--wpm 225] [--object "cardboard box"]
+  python3 tools/story_check.py script.txt [--format becomes|hide|stuck] [--wpm 225] [--object "cardboard box"]
 
 The limits come from ten real scripts (see .claude/skills/one-take-story-shorts/evidence.md).
+"stuck" = "You are suddenly stuck in ...": its limits come from one script only, our own duck raft film.
 FAIL = outside everything that was measured. WARN = allowed, but needs a reason. Exit code 1 if anything fails.
 """
 import argparse, re, sys
@@ -11,6 +12,7 @@ import argparse, re, sys
 LIMITS = {
     "becomes": dict(words=(200, 275), but=(4, 7), so=(5, 7), hook=29, beat=48, sentence=39),
     "hide": dict(words=(195, 230), but=(4, 7), so=(5, 7), hook=17, beat=46, sentence=32),
+    "stuck": dict(words=(230, 290), but=(4, 7), so=(5, 8), hook=29, beat=70, sentence=39),
 }
 SPLIT = re.compile(r"(?i)(?:(?<=[.!?])\s+|,\s+)(?=(?:but|so)\b(?!\s+(?:big|fast|loud|mad|jealous|tall|many|much|hard)\b))")
 SIZE = re.compile(r"(?i)\b(giant|huge|massive|gigantic|twice|times|bigger|biggest|taller|tallest|longest|whole|ultimate|thousand)\b")
@@ -32,11 +34,11 @@ def commentary(text, fmt):
     sents = [s for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()]
     def warn(good, msg): out.append(("ok" if good else "WARN", msg))
     one = 100 * sum(syllables(w) == 1 for w in ws) / len(ws); big = 100 * sum(syllables(w) >= 3 for w in ws) / len(ws)
-    you = 100 * sum(w in ("you", "your") for w in ws) / len(ws); avg = len(ws) / len(sents); lo, hi = (14, 21) if fmt == "becomes" else (10, 19)
+    you = 100 * sum(w in ("you", "your") for w in ws) / len(ws); avg = len(ws) / len(sents); lo, hi = (14, 21) if fmt != "hide" else (10, 19)
     warn(one >= 71, f"short words: {one:.0f}% have one syllable (measured 72 to 82)")
     warn(big <= 7, f"long words: {big:.0f}% have three or more syllables (measured 1 to 6)")
     warn(you >= 6, f'"you" and "your": {you:.1f}% of words (measured 6.3 to 12.9)')
-    warn(lo <= avg <= hi, f"sentence length: {avg:.0f} words on average (measured {'15 to 20' if fmt == 'becomes' else '10 to 18'})")
+    warn(lo <= avg <= hi, f"sentence length: {avg:.0f} words on average (measured {'15 to 20' if fmt != 'hide' else '10 to 18'})")
     for name, rx in (("past tense", PAST), ("talks to the viewer or uses a filler", CHAT)):
         hit = sorted({m.lower() for m in rx.findall(text)})
         warn(not hit, f"{name}: {', '.join(hit) if hit else 'none'}")
@@ -59,7 +61,7 @@ def check(text, fmt="becomes", wpm=225, obj=None):
     rng("BUT beats", sum(kind(b) == "but" for b in bs), *lim["but"])
     rng("SO beats", sum(kind(b) == "so" for b in bs), *lim["so"])
     first_so = next((i for i, b in enumerate(bs) if kind(b) == "so"), len(bs))
-    hook = sum(len(b.split()) for b in bs[:first_so]) if fmt == "becomes" else len(bs[0].split())
+    hook = sum(len(b.split()) for b in bs[:first_so]) if fmt != "hide" else len(bs[0].split())
     say("ok" if hook <= lim["hook"] else "FAIL", f"hook: {hook} words, about {hook / wpm * 60:.1f} s (longest measured {lim['hook']})")
     for b in bs:
         if len(b.split()) > lim["beat"]:
@@ -72,7 +74,7 @@ def check(text, fmt="becomes", wpm=225, obj=None):
             say("WARN", f"two BUTs in a row at: {b[:50]}...")
     if not re.match(r"(?i)(you|your|if you)\b", text):
         say("WARN", 'first word is not "You", "Your" or "If you" (all ten start that way)')
-    if fmt == "becomes":
+    if fmt != "hide":
         n = len(SIZE.findall(text))
         say("ok" if n >= 3 else "WARN", f"size words: {n} (measured 3 to 11)")
         say("ok" if any(LIST3.search(b) for b in bs[-5:]) else "WARN", "list of three in the last builds")

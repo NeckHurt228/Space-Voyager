@@ -1,13 +1,33 @@
 ---
 name: one-take-story-shorts
-description: Writes and plans 3D story Shorts in the style of the Davee3D channel, for any topic the user gives. Two formats, "How X becomes Y" (rival, escalation, revenge) and "How to hide from X" (cutaway hideout), with beat-by-beat word budgets, camera, captions, look and a script checker. Use when the user gives a topic for a 3D animated Short, asks for a script, title or shot plan in this style, or mentions Davee, "becomes" videos or hideout videos.
+description: Makes 3D animated story Shorts with Blender in the user's Davee3D-like style, from a bare topic to the finished 1080x1920 file with voice, captions and sound, and repairs single moments afterwards. Use it whenever the user gives a topic, title or idea for a 3D Short, asks for a script, storyboard, draft or render, says things like "make the next video", "becomes" or "how to hide" videos, "you got stuck in ...", or mentions Davee. Use it just as much when they want something changed in a 3D video that already exists ("at 0:23 the hand looks weird", "fix the shark", "make the wave bigger", "the sound is off"), also for the duck raft film.
 ---
 
 # One-take 3D story Shorts
 
-Input: a topic. Output: title, checked script, shot plan, then (after the user's yes) the render with `blender/checkpoint/`.
-Numbers and what was *not* verified: `evidence.md`. Camera, captions and look: `look-and-camera.md`. A finished example: `example-army-base.md`.
-**Read first:** [what-the-user-taught.md](what-the-user-taught.md): every correction the user ever gave, as rules, plus the house settings (voice, captions, file).
+From a topic to a finished Short, and back into it for every correction.
+
+## Which way in?
+| The user ... | Go to |
+|---|---|
+| gives a topic or wants a script, title, ideas | Part 1 below |
+| has said yes to a script, or wants a draft, render, video | Part 2 below, details in [making-the-film.md](making-the-film.md) |
+| wants something changed in a video that exists | [fixing.md](fixing.md). Do not start over: one wrong hand costs minutes, a new render costs hours |
+
+**Read first, every time:** [what-the-user-taught.md](what-the-user-taught.md): every correction the user ever gave, as rules, plus the house settings (voice, captions, file). They should never have to say something twice, so a new correction gets its own row there in the same turn.
+
+| Other file | What for |
+|---|---|
+| [commentary.md](commentary.md) | how the voice talks, before writing a script |
+| [look-and-camera.md](look-and-camera.md) | light, colours, camera, captions in numbers |
+| [detail-and-checks.md](detail-and-checks.md) | what makes a model detailed, and every mistake to look for before a long render |
+| `evidence.md` | where the numbers come from and what was *not* verified |
+| `example-army-base.md` | a finished script with shot plan |
+| `scripts/story3d.py` | the one command for everything mechanical, `--help` lists it |
+
+Paths like `blender/ducks`, `tools/` and `stories/` mean the project this skill belongs to. Used without that project, the same files lie in this skill's `engine/` folder (`engine/ducks`, `engine/tools`, `engine/stories`).
+
+# Part 1: from the topic to a script the user says yes to
 
 ## The five things that make this style
 1. **One camera, zero cuts.** The camera flies through one set for the whole minute. Everything built stays standing behind the later builds.
@@ -42,6 +62,20 @@ Tell the user this trade-off honestly. On Davee3D the hideouts lost views with a
 | Backfire | 51 to 59 s | 12 to 21 | He repeats the same attack and it hits him | "He [swings] again, but it falls the wrong way and crushes his own [thing]." |
 | Last line | 57 to 62 s | 6 to 24 | He ends up in your place, best of all in YOUR worthless object | "Now [he] is stuck in your old [object]." |
 
+## Format 3: "You are suddenly stuck in ..." (about 280 words, 70 to 75 s)
+The user's favourite, and the format of our first finished film (`stories/duck-raft.md`). Nature is the rival, and it attacks in a new way each time. Ideas: `stories/stuck-ideas.md`.
+| Beat | Starts at | Job | In the duck film |
+|---|---|---|---|
+| Hook | 0 s | an everyday silly thing goes wrong in one breath | you fall asleep in a container and wake up in the ocean |
+| SO 1, BUT 1 | 5 s, 8 s | the obvious try, then something far bigger | bang on the door, a giant wave |
+| The silly find | 13 to 24 s | a new problem, and the only thing around is ridiculous | a hole, every box is full of rubber ducks, one fits |
+| BUT 2, SO 2 | 25 s, 31 s | worst moment, and the silly thing saves you | the container sinks, a box of ducks shoots you up |
+| BUT 3, SO 3 | 35 s, 39 s | you lose it, you build something out of it, step by step | ducks drift apart, net, circle, duck island |
+| BUT 4 | 45 s | a living enemy, beaten by the silly thing | the shark and forty screaming ducks |
+| SO 4 | 52 s | the biggest build, then the list of three | sail, duck bed, duck throne |
+| Back home | 62 s | luck brings you back to the first place | the harbor, your friend still looks for you |
+| Last line | 69 s | the first situation again, with somebody else in it | now he climbs into a container |
+
 ## Format 2: "How to Hide From X" (about 200 to 230 words, 51 to 60 s)
 | Beat | Job | Pattern |
 |---|---|---|
@@ -57,12 +91,26 @@ On the last words the camera pulls back and shows the whole cutaway.
 1. **Verdict first.** Say in one line whether the topic fits, and which format. A topic without a rival, an object or a visible build is weak: say so and offer the closest strong version.
 2. **Fill this sheet:** worthless object / rival and why he is unfair / crowd / three rival builds / four of your builds / his weapon / how it backfires / where the object returns.
 3. **Write it in his way of talking.** Read [commentary.md](commentary.md) first: "you", present tense, small words, cause and result in one breath, one flat short line.
-4. **Check it:** `python3 tools/story_check.py script.txt` (add `--format hide` for hideouts). Fix every FAIL. A WARN needs a reason.
+4. **Check it:** `python3 tools/story_check.py script.txt` (add `--format hide` for hideouts, `--format stuck` for "you are stuck" stories). Fix every FAIL. A WARN needs a reason.
    **Source check, the user insists on it:** list every person, animal, tool and food in the script and write down where it comes from. It must be shown earlier, be bent out of something you already have, or naturally live there. Nobody and nothing appears just because the story needs it. Example table: `stories/shipwreck-storm.md`.
    **Step check, the user insists on this too:** never jump from a tool to its result. Every problem goes need, make it, use it, result (hook, vine, worm, wait, bite, pull out, cook). One action per picture. If the steps do not fit in 275 words, drop a whole problem instead of skipping steps.
-5. **Title:** `How A [worthless thing] Becomes A [huge thing]` plus one emoji. Both nouns must be things a child can picture.
+5. **Title:** `How A [worthless thing] Becomes A [huge thing]` plus one emoji. Both nouns must be things a child can picture. Stuck stories: a warning that hides the twist ("Never Fall Asleep In A Shipping Container 🦆").
 6. **Shot plan:** one row per 1.5 to 2 seconds: words / what appears / where the camera flies next. Draw the set as one map first, so the camera can get from each beat to the next.
-7. Show the user title + script + plan. **Render only after a yes.** Say what it costs in hours.
+7. Show the user title + script + plan. **Build and render only after a yes.** Say what it costs in hours, and say honestly what will be hard.
+
+# Part 2: from the yes to the finished file
+Commands and details: [making-the-film.md](making-the-film.md). The short version, in this order:
+1. **Which computer?** `CLAUDE.md` says where films are rendered. Wrong place? Say so before any long work. First time there: `doctor`, ask before installing, `data`, `speed`, and tell the user the measured time.
+2. **Voice** for the whole script in one recording, then `words`: it fixes how long every scene is.
+3. **Scenes**, one program each, built from the finished ones (`parts` lists the building blocks). Detail from the first version on, small stills after every change.
+4. **Rough draft** of the whole film with voice and captions: `draft`. Small, jerky, stiff shirts. Send it and **wait for the user's corrections**. This is the cheapest moment for them to change anything.
+5. **All checks** in [detail-and-checks.md](detail-and-checks.md), for every scene, before the long render. This is where hours are won or lost.
+6. **Long render**: `render`. It continues after every stop. Say when it will be finished.
+7. **Sound, film, checks**: `sound`, `film`, `check`, then look at the contacts once more and play the file to the end.
+8. **Deliver**: the file itself, first what is still not perfect, then title, pinned comment, and that they can simply name a second and say what is wrong with it.
+
+# Part 3: corrections
+"At 0:23 the hand looks weird" is all the user has to say. `where 0:23` finds the scene, the program is changed, `stills` shows old beside new, `fix s4:296-330` renders only those pictures and refuses a repair that would jump, `film` rebuilds only that stretch, `undo` takes it back. The whole loop with its limits: [fixing.md](fixing.md).
 
 ## Rules
 - Copy the structure, never their sentences, characters, builds in the same order, logo or watermark.

@@ -90,5 +90,8 @@ voiceover when one exists.
 - `assets/fonts/`: Montserrat (captions) and Anton fonts (SIL Open Font License)
 - `tools/transcribe.py` + `tools/setup_asr.sh`: speech-to-text so the agent hears the clip
 - `.claude/skills/clip-coach/caption-voice.md`: the competitors' verbatim captions and the caption-writing rules
+- `.claude/skills/one-take-story-shorts/`: the 3D story Shorts skill, from a topic to the finished film, and repairs of single moments afterwards
+- `blender/`: everything the 3D films are built from (people, sea, ship, ducks, surfaces, fonts), `films/`: new films, `stories/`: scripts and ideas
+- `tools/story_check.py`: checks a 3D story script, `tools/pack_story_skill.py`: packs the 3D skill into one file
 
 Optional: connect vidIQ in Claude to analyse clips from URLs and to pull fresh benchmark data.

@@ -4,7 +4,7 @@
   data                        fetches the free character data once (150 MB) and paints the surface pictures
   speed                       renders three real pictures of the duck film and says how long a film takes on this computer
   new NAME                    a new film folder with film.json and a first scene that already renders
-  words TRANSCRIPT.json SCRIPT.txt     one caption per word, spelled like the script, timed like the voice
+  words [TRANSCRIPT.json] SCRIPT.txt   one caption per word, spelled like the script, timed like the voice
   draft [SCENE ...]           quick rough film, small pictures, every third one, with voice and captions: for the user to correct BEFORE the long render
   stills s4:300,320-330       test pictures, next to the old ones on one sheet
   render [s4 s7:1-90 ...]     all missing pictures in full quality, goes on where it stopped
@@ -239,11 +239,12 @@ def c_fix(o):
         ok, bt, e = run(f, i, d, sorted(set(w + edge + more)), extra=["--again"], args=o.arg, samples=o.samples)
         if not ok: stop(f"{i} did not work:\n" + why(f, i))
         new = lambda n: load(os.path.join(d, f"{n:05d}.png")); wide = []
+        def ready(n): q = new(n); x = new(n + 1); return F.frame(f, np.ascontiguousarray(q), None if x is None else np.ascontiguousarray(x), f.start[i] + n) if f.source(f.start[i] + n) == "base" else q          # beside a finished film the new pictures are finished too, otherwise they look paler
         for n in edge:
             g = f.start[i] + n; k = f.source(g); old = grab(f, g, k == "base"); q = new(n)
-            if k == "base": q = F.frame(f, np.ascontiguousarray(q), new(n + 1), g)
+            if k == "base": q = ready(n)
             v = differ(q, old); print(f"   picture {n} beside the repair: difference {v:.1f} " + ("(the same)" if v < 9 else "(NOT the same)")); v < 9 or wide.append(n)
-        show = sorted({a, b, *np.linspace(a, b, min(6, len(w))).round().astype(int).tolist()}); print("   before and after:", sheet(os.path.join(f.work, "look", f"fix-{i}-{a}-{b}.jpg"), [[(f"{i}:{n} before", grab(f, f.start[i] + n, f.source(f.start[i] + n) == "base") if f.source(f.start[i] + n) else None) for n in show], [(f"{i}:{n} after", new(n)) for n in show]], crop=o.crop))
+        show = sorted({a, b, *np.linspace(a, b, min(6, len(w))).round().astype(int).tolist()}); print("   before and after:", sheet(os.path.join(f.work, "look", f"fix-{i}-{a}-{b}.jpg"), [[(f"{i}:{n} before", grab(f, f.start[i] + n, f.source(f.start[i] + n) == "base") if f.source(f.start[i] + n) else None) for n in show], [(f"{i}:{n} after", ready(n)) for n in show]], crop=o.crop))
         if wide and not o.anyway: print(f"   NOT put into the film: the change reaches further than {a}-{b}, there would be a jump. Take a wider range on the side of picture {' and '.join(map(str, wide))} (a pose lasts until the next one in the beats list), or the whole scene: fix {i}. If the jump is hidden by a join: --anyway"); continue
         keep = os.path.join(f.work, "before", i); os.makedirs(keep, exist_ok=True); home = os.path.dirname(f.png(i, 1)); os.makedirs(home, exist_ok=True)
         for n in w + ([b + 1] if b + 1 in edge and f.source(f.start[i] + b) == "base" else []):
@@ -359,10 +360,19 @@ def c_status(o):
 
 
 # ---------------------------------------------------------------- captions
+def listen(f):
+    """speech recognition on this computer: when is which word said?"""
+    v = f.path(f.cfg.get("voice", "voice.wav")); os.path.exists(v) or stop("no voice file yet: " + v)
+    try: from faster_whisper import WhisperModel
+    except ImportError: stop(f'speech recognition is missing. With the user\'s yes: "{sys.executable}" -m pip install faster-whisper   (it fetches about 500 MB the first time). Or give a transcript with word times: words TRANSCRIPT.json SCRIPT.txt')
+    own = os.path.join(os.path.expanduser("~"), ".cache", "clip-coach", "whisper-small-ct2"); m = WhisperModel(own if os.path.exists(os.path.join(own, "model.bin")) else "small", device="cpu", compute_type="int8"); x = K.decode(v); import numpy as np; n = int(len(x) / 3); S, _ = m.transcribe(np.interp(np.arange(n) * 3., np.arange(len(x)), K.band(x, None, 7000)).astype("f4"), language=f.cfg.get("language", "en"), beam_size=5, word_timestamps=True, condition_on_previous_text=False)
+    R = [dict(word=w.word.strip(), start=w.start, end=w.end) for s in S for w in s.words]; json.dump(R, open(os.path.join(f.work, "transcript.json"), "w", encoding="utf-8")); return R
 def c_words(o):
     """spelling from the script, time from the speech recognition, start of a word after a pause from the voice itself"""
-    from difflib import SequenceMatcher; import numpy as np; f = film(o); len(o.what) == 2 or stop("words TRANSCRIPT.json SCRIPT.txt"); J = json.load(open(o.what[0], encoding="utf-8")); J = J["words"] if isinstance(J, dict) and "words" in J else [w for s in J.get("segments", []) for w in s["words"]] if isinstance(J, dict) else J
-    H = [((w.get("word") or w.get("text", "")).strip(), float(w["start"]), float(w["end"])) for w in J]; S = open(o.what[1], encoding="utf-8").read().split(); S = [w for w in S if re.search(r"\w", w)]; n = lambda w: re.sub(r"\W", "", w).lower(); M = SequenceMatcher(None, [n(w) for w in S], [n(w) for w, *_ in H], False); T = [None] * len(S); odd = []
+    from difflib import SequenceMatcher; import numpy as np; f = film(o); 1 <= len(o.what) <= 2 or stop("words SCRIPT.txt   or, with a transcript that has a time for every word: words TRANSCRIPT.json SCRIPT.txt")
+    J = json.load(open(o.what[0], encoding="utf-8")) if len(o.what) == 2 else listen(f); J = J["words"] if isinstance(J, dict) and "words" in J else [w for s in J.get("segments", []) for w in s["words"]] if isinstance(J, dict) else J
+    H = [((w.get("word") or w.get("text") or w.get("w") or "").strip(), float(w["start"]), float(w["end"])) for w in J if w.get("type", "word") == "word"]; S = open(o.what[-1], encoding="utf-8").read().split(); S = [w for w in S if re.search(r"\w", w)]; n = lambda w: re.sub(r"\W", "", w).lower(); M = SequenceMatcher(None, [n(w) for w in S], [n(w) for w, *_ in H], False); T = [None] * len(S); odd = []
+    if M.ratio() < .6: stop(f"only {M.ratio():.0%} of the transcript fits this script: wrong file, or a transcript without a time for every word")
     for t, a, b, c, d in M.get_opcodes():
         if t == "equal": T[a:b] = [H[c + k][1:] for k in range(b - a)]
         elif b > a:
@@ -456,4 +466,4 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(prog="story3d.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("command", choices=sorted(k[2:] for k in globals() if k.startswith("c_"))); p.add_argument("what", nargs="*"); p.add_argument("--film"); p.add_argument("--arg", action="append", default=[], help="name=value for the scene program"); p.add_argument("--set", action="append", default=[], help="doctor: blender=PATH, ffmpeg=PATH or data=FOLDER")
     p.add_argument("--size", type=lambda t: tuple(int(v) for v in t.lower().split("x"))); p.add_argument("--samples", type=int); p.add_argument("--lanes", type=int, default=1, help="scenes at the same time"); p.add_argument("--step", type=int, help="where: pictures between two on the sheet, clothes: test every n-th, draft: render every n-th"); p.add_argument("--width", type=int, default=420, help="width of one picture on a sheet")
     p.add_argument("--crop", type=lambda t: [float(v) for v in t.split(",")], help="left,top,right,bottom in parts of the picture, for example .3,.4,.7,.6"); p.add_argument("--alone", action="store_true", help="stills: without the old pictures"); p.add_argument("--anyway", action="store_true", help="fix: put it in although the neighbours differ"); o = p.parse_intermixed_args(); o.step3 = o.step or 3; o.step = o.step or (6 if o.command == "clothes" else 3)
-    globals()["c_" + o.command](o)
+    import multiprocessing; multiprocessing.set_start_method("spawn"); globals()["c_" + o.command](o)          # spawn is what Windows does: the same way everywhere, so it is tested everywhere

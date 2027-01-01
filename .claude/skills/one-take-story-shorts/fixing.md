@@ -40,7 +40,7 @@ The finished file is enough. Put its name into `"base"` of `film.json` and the f
 
 | Limit | Why |
 |---|---|
-| Scene s3 (the wave, 0:08 to 0:13) | its water is a saved simulation of 6.4 GB that only existed on the cloud machine. Calculate it first with `blender/ducks/storm.py` (needs a C++ compiler). Camera, words and sounds of s3 work without it |
+| Scene s3 (the wave, 0:08 to 0:13) | its water is a saved simulation of 6.4 GB that only existed on the cloud machine. Calculate it first with `blender/ducks/storm.py` (needs a C++ compiler). Captions and sounds of s3 can be changed without it, its pictures cannot. Say so honestly when they want the wave changed |
 | A repair beside untouched pictures of a finished file | the finished file is compressed, the new pictures are not. The difference is too small to see, `fix` measures it every time |
 | Another graphics card | light edges and hair can differ a little. `fix` shows before and after in one sheet: look at it before `film` |
 
@@ -48,4 +48,4 @@ The finished file is enough. Put its name into `"base"` of `film.json` and the f
 - Several repairs: do all `fix` calls first, `film` once at the end.
 - `where` and `stills` accept `0:23`, `23.5`, `g690` (picture of the whole film) and `s4:300`. `--step 1` shows every single picture.
 - The jump is behind a whip or foam anyway: `fix ... --anyway`.
-- Bad weather of ideas ("make it better", "more realistic"): show the three worst places you see yourself, with pictures, and ask which one first.
+- A wish without a place ("make it better", "more realistic"): show the three worst places you see yourself, with pictures, and ask which one first.

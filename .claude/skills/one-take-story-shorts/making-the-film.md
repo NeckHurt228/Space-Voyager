@@ -44,7 +44,7 @@ Pictures are counted from 1, in the film and in each scene. 30 pictures are one 
 The voice decides how long every scene is, so record it before building. House voice and settings: [what-the-user-taught.md](what-the-user-taught.md), section 6. One recording for the whole script.
 - Never repeat a generation because it seems slow: it costs again. Ask for its status.
 - No ElevenLabs in this session? Say so, and let the user record it in their account with the same settings. A draft can be made without a voice.
-- `words transcript.json script.txt`: turns the word times of a transcript into `words.json` with the spelling of the script. Transcript from `tools/whisper_cli.py` (this repository), from the claude-transcribe plugin or from ElevenLabs. Read the result once from start to end: a wrong word is a caption mistake everybody sees.
+- `words script.txt` listens to the voice file (package `faster-whisper`, ask before installing) and writes `words.json`: the spelling of the script, the time of the voice. With a transcript that has a time for every word, for example from ElevenLabs: `words transcript.json script.txt`. It names every place where script and voice differ: listen there. On the duck voice the times were 0.04 seconds from the ones in the finished film on average.
 - Then cut the script into scenes at natural swings (1 to 18 seconds each) and write `pictures` and `note` into `film.json`. A scene ends where the camera may swing, not in the middle of an action.
 
 ## 3. The scene programs
@@ -61,7 +61,7 @@ Copy the nearest existing scene and change it. `story3d.py parts` lists every bu
 | An animal with a body that bends, jaws, fear, swimming away | `s8.py` |
 | Building: pulling, lifting, tying, sitting | `s9.py` |
 | A harbor, someone hidden in a can, two faces | `s10.py` |
-| Forest, huts, tents, tank, a guard with a moustache | `blender/checkpoint/` |
+| Forest, huts, tents, tank, a guard with a moustache | `blender/checkpoint/` (older, for another film: read its README first and test one picture) |
 
 The order inside a scene program, and why:
 1. **Set** first: nothing may be placed by guessing later.
@@ -77,7 +77,7 @@ The order inside a scene program, and why:
 
 ## 4. The rough draft
 `draft` makes a small, choppy version of the whole film with voice, sounds and captions. It leaves out the clothes and most pictures, so it is quick.
-Send it with these words: what it is (rough, jerky, the shirt is stiff), what to look at (story, order, what people do, speed, camera), and that hands, water and surfaces come later. Then wait for the answer. Say which of their points changes how much.
+Send it with these words: what it is (rough, jerky, stiff shirts, hard cuts where the finished film will swing), what to look at (story, order, what people do, speed, camera), and that hands, water and surfaces come later. Then wait for the answer. Say which of their points changes how much.
 Repeat only the scenes that changed: `draft s4 s8`. Everything else in the draft stays.
 
 ## 5. Checks before the long render
@@ -95,7 +95,7 @@ Repeat only the scenes that changed: `draft s4 s8`. Everything else in the draft
 
 ## 7. Sound
 - `sound.py` is the list of cues. Its tools are explained at the top of `scripts/soundkit.py`, a full example is `blender/ducks/sound.py`.
-- Recordings go into the `sounds` folder. Sources: the 27 of the duck film (table in `blender/ducks/README.md`), new ones from ElevenLabs sound effects or a free library. Say what the licence allows before the channel earns money with it.
+- Recordings go into the `sounds` folder. Sources: the 28 of the duck film (table in `blender/ducks/README.md`), new ones from ElevenLabs sound effects or a free library. Say what the licence allows before the channel earns money with it.
 - First the picture, then the cue: open the sheet, read off the picture where the fist lands, write that number.
 
 ## 8. The finished file

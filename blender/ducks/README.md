@@ -13,15 +13,18 @@ The whole Short of `stories/duck-raft.md`: 2191 pictures, 73.0 seconds, 30 per s
 | `s9.py` | pallet, mast, sail, duck bed, duck throne | 278 |
 | `s10.py` | the wind, the harbor, the trash can, his turn to hide | 319 |
 
-1. Put this folder and `checkpoint` next to each other in the `shots` folder of the Blender Kit. Shared things: `base.py` (camera, people, sea, splashes, light), `models.py`, `room.py` (container), `raft.py` (duck island, sail, bed, throne).
-2. Check pictures first: `render_blender.py shots/duck/s8.py --frames 204 --size 540x960 --stills 30,78,136 --arg cloth=0 --arg name=s8`.
-3. Full pictures: the same with `--size 1080x1920 --time-ok --arg name=s8` and without `cloth=0`. About 7 to 9 seconds a picture on 4 cores, 4.5 to 5.5 hours for everything. `s6.py` needs `--arg tracks=1` once: `film.py` reads where the camera leaves the water from `duck_cache/s6/tracks.json`.
-   Blender's memory grows with every full-size picture. With 16 GB the system stops it ("exited with code -9") after 100 to 200 pictures. Nothing is lost: run the same command again until the log says `"ok": true`. The shirt is stored per picture, so there is no jump.
-4. `words_full.py transcript.json words_full.json`: one caption per word of the recorded voice.
-5. `film.py folder silent.mp4`: motion blur, joins (whip pan, foam, dark water), edge smoothing, captions. About 9 minutes at full size. Never at the same time as Blender: together they run out of memory. It also takes a range (`1080x1920 246 387`), so a scene can be replaced without doing the rest again; end a piece only at a join (245, 387, 933, 1171, 1354, 1594, 1872) and join the pieces with `ffmpeg -f concat -c copy`.
-6. `sound_real.py mix.wav voice.wav folder --keep` (use the voice with the new "drift" line, not the first recording): the sound from recordings, each on its picture, lowered under the voice (list below). Then join picture and sound with ffmpeg at -14 LUFS.
+Everything goes through the one command of the skill `one-take-story-shorts` (`S` = `python3 .claude/skills/one-take-story-shorts/scripts/story3d.py`), always with `--film blender/ducks`:
 
-0. Before all this, once: `surfaces.py ../surfaces` paints the textures (hull, deck, rust, cardboard, concrete, foam and so on) that `models.py` reads. `show.py` shows one model alone (`--arg what=ship|shark|box|harbor|can|pal`).
+| Want | Command |
+|---|---|
+| Repair a moment of the finished film | `.claude/skills/one-take-story-shorts/fixing.md`. Needs only the finished film plus the folders `voice` and `sounds` in `work/duck-raft/` |
+| Look at test pictures | `S stills s8:30,78,136 --size 540x960 --arg cloth=0 --film blender/ducks` |
+| Render everything again | `S render --film blender/ducks`, then `S film`, `S check`. 7 to 18 seconds a picture without a graphics card, 4.5 to 8 hours for everything |
+
+- `film.json`: scenes, lengths, joins, files. `effects.py`: what the lens does in `s6` (foam, dark water). `sound.py`: every sound on its picture. `words_full.json`: captions.
+- Shared things: `base.py` (camera, people, sea, splashes, light), `models.py`, `room.py` (container), `raft.py` (duck island, sail, bed, throne), `leak.py` (jet of water). `../checkpoint` holds people, clothes and `kit3d.py` (picture size, text, sky, glow).
+- `s3` shows a saved water simulation: first `water/` and `storm.py`, folder `sim/fb` in the work folder (6.4 GB).
+- `s6` reads where the camera leaves the water from `tracks_s6.json`. Changed the camera there? Write it again with `--arg tracks=1` and copy it from `work/duck-raft/cache/s6/`.
 
 ## The sounds
 Made with ElevenLabs sound effects (`eleven_text_to_sound_v3`, prompt influence 0.6), not in the repo. The free plan is not for commercial use: a channel that earns money needs a paid plan or other recordings with the same names.
@@ -36,17 +39,13 @@ Made with ElevenLabs sound effects (`eleven_text_to_sound_v3`, prompt influence 
 | burst (out of the water) | 3 | pop (plug shoots out) | 2 | doors (container shuts) | 3 |
 | under (under water) | 7 | shark (big splash) | 3 | duck1, ducks40 (squeaks) | 4, 3.5 |
 
+Also used: jet (water under pressure), rip (cardboard), whoosh (camera swing).
+
 Below: the first 10-second preview, which `s6.py` still uses.
 
 ## Duck shot: "So you hug a box of ducks, and it shoots you to the top like a rocket"
 Ten seconds of `stories/duck-raft.md` (script lines "So you hug a box..." to "...float away from you"). One camera, no cuts, 300 pictures at 30 per second, 1080x1920.
 The boy, his poses, hair and shirt come from `../checkpoint` (set `MHDATA` as described in its README).
-
-1. Put this folder and `checkpoint` next to each other in the `shots` folder of the Blender Kit.
-2. Stills first: `render_blender.py shots/ducks/scene_ducks.py --frames 300 --size 540x960 --stills 12,98,112,150,167,245 --arg cloth=0`.
-3. Full render: `--frames 300 --size 1080x1920 --time-ok --arg tracks=1` (about 6 to 13 seconds a picture on 4 cores, 45 to 60 minutes in all). `tracks=1` writes `tracks.json`, which step 4 needs.
-4. `finish_ducks.py clip.mp4 silent.mp4`: smooth edges, motion blur, the foam wipe when the camera leaves the water, captions from `words.json` (second, word).
-5. `sound_ducks.py fx.wav [voice.wav]`: all sounds are made from scratch, so nothing needs a licence. Then join both with ffmpeg at -14 LUFS.
 
 | File | What it does |
 |---|---|
@@ -55,10 +54,11 @@ The boy, his poses, hair and shirt come from `../checkpoint` (set `MHDATA` as de
 | `scene_ducks.py` | camera, acting, light, and everything put together |
 | `duckview.py` | one duck from all sides, to check the model |
 
-To repair a few pictures, render only those with `--stills 146,147,...`, then swap them into the clip before step 4. Nothing else has to be rendered again as long as `sea.py` and the camera stay the same.
-
 Traps
 - The sea sheet must not cast a shadow (`SEA.visible_shadow = False`). With it, one picture takes 60 seconds instead of 5.
 - Haze added after the render paints over bubbles and light rays, because see-through things have no depth there. Under water the haze is therefore part of every material (`hazed()`).
 - Ducks outside the picture are not drawn. After a change to the camera the flock is worked out again by itself (cache folder `duck_cache`, or `DUCKCACHE`).
 - `--arg prof=60` is a stopwatch: it switches parts off one by one and writes the times to `duck_cache/times.txt`.
+
+## Older programs
+`film.py`, `finish_ducks.py`, `sound_real.py`, `words_full.py`, `sound_ducks.py`, `poses.sh` and the scripts in `work/` made versions 1 to 3e. The command above replaces them (compared picture by picture and sound by sound: the same result). They stay only as a reference and expect the folders of that time.
