@@ -93,5 +93,7 @@ On the duck video the render was started first and the scenes were looked at whi
 - Disk: one scene's water calculation is about 1 GB and every test name writes its own caches. Delete the caches of old tests before a long render and keep at least 10 GB free. A full disk stops every program at once.
 - After a full disk: check every picture (a PNG ends with `IEND`) and every cache (size in the header against the file size) before using them.
 - Memory: Blender grows with every picture. Render in portions of 30 to 110 pictures, and run at most one check beside a render.
+- Speed without losing quality: on a computer without a graphics card one Blender used only 2.2 of 4 cores. Two scenes side by side (`blender/ducks/work/two_lanes.sh`) gave the same pictures in nearly half the time. Watch the memory: two scenes of 8 GB each on 16 GB stopped each other five times and lost 20 minutes, so heavy scenes (full of water, spray or thousands of things) run alone. With a graphics card, measure first: there it is one render at a time.
+- Put finished parts of the film together while the last scenes render (`early.sh`). Look at each part at once, with its captions.
 - Save every picture the moment it is finished. Otherwise a stop at picture 52 of 55 throws away all 52.
 - If a fix changes a person's clothes, render the whole scene again. Old and new pictures side by side make the hem jump.

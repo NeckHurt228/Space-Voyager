@@ -1,0 +1,3 @@
+#!/bin/bash
+# early.sh first:last ... : puts pieces of the film together while other scenes still render (only pieces whose scenes are finished; begin and end at the hidden joins)
+S=${WORK:?set WORK to the working folder}; mkdir -p $S/parts3; for r in "$@"; do a=${r%:*}; b=${r#*:}; n=$((b - a + 1)); p=$S/parts3/p$a.mp4; t0=$(date +%s); nice -n 15 $S/film.sh "$S/blenderkit/Blender Kit/shots/final" $p.part.mp4 1080x1920 $a $b > $S/early_$a.log 2>&1; c=$(ffprobe -v error -select_streams v -show_entries stream=nb_frames -of csv=p=0 $p.part.mp4); [ "$c" = "$n" ] && mv $p.part.mp4 $p && echo "piece $r ok, $(($(date +%s) - t0)) s" || { echo "piece $r has $c pictures, not $n"; tail -3 $S/early_$a.log; }; done
