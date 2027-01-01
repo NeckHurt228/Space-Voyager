@@ -6,7 +6,7 @@ LEAP, BITE, SQ0, FEAR, SPIT, FLEE = 15, 29, 58, 114, 152, 170; K = 1.15; BC = np
 # ---- how he flees: shuts his mouth, turns on the spot like a frightened fish, and swims away for good
 FL, TURN, END_ = FLEE - 4, 150, 24; fyaw = lambda f: 248 + TURN * sm(FL, FL + 30, f) + END_ * sm(FL + 24, FL + 62, f); fspeed = lambda f: 3.8 * sm(FL + 3, FL + 16, f) + 3.0 * sm(FL + 18, FL + 50, f)
 def _way():
-    p = np.array([3.63, .85]); W = {}
+    p = np.array([3.71, .88]); W = {}
     for f in range(FL, NF + 41): t = rad(fyaw(f - 4)); p = p + (np.array([math.cos(t), math.sin(t)]) * fspeed(f) + np.array([1.5, .3]) * bell(FL + 17, 8, f)) / 30; W[f] = p.copy()
     return W
 WAY = _way(); at_way = lambda t: WAY[FL] if t <= FL else WAY[int(t)] + (WAY[min(int(t) + 1, NF + 40)] - WAY[int(t)]) * (t - int(t))
@@ -18,15 +18,23 @@ fly(lambda f: (lambda q: (q[:3], q[3:6], q[6]))(spline(CK_, f)), 30, [(BITE, .07
 S = md.shark(scale=K); mouth = lambda M: np.array(M @ Vector((1.45 * K, 0, -.10 * K)))
 def at_mouth(x, y, z, yaw, pitch, roll=0.): R3 = Rz(yaw) @ Ry(-pitch) @ Rx(roll); o = R3 @ Vector((1.45 * K, 0, -.10 * K)); return Tr(x - o.x, y - o.y, z - o.z) @ R3
 def lerpM(A, B_, u): return A.lerp(B_, u)
+LIFT = np.zeros(NF + 1)
+jaw = lambda f: float(path([(1, 4), (LEAP + 3, 8), (BITE - 4, 46), (BITE, 9), (BITE + 8, 7), (BITE + 20, 21), (SPIT - 8, 20), (SPIT - 3, 12), (SPIT + 1, 46), (SPIT + 14, 44), (FLEE + 3, 7), (FLEE + 9, 2), (NF, 2)], f)) + (2.6 * math.sin(f * 1.9) * sm(SQ0, SQ0 + 6, f) * (1 - sm(SPIT - 6, SPIT - 2, f)))
 def shk(f):
     sw = 3.5 * math.sin(f * .55)
     if f <= LEAP: u = f / LEAP; return Tr(lerp(8.4, 5.9, u), lerp(2.2, .75, u), -1.0 + .10 * u) @ Rz(202 + sw)
     if f <= BITE: u = (f - LEAP) / (BITE - LEAP); m = at_mouth(lerp(4.3, 1.85, u), lerp(.25, -.55, u), lerp(-.8, .16, u) + 1.25 * math.sin(math.pi * u) ** 1.0, 197, 34 * (1 - u) - 14 * u, 6 * u); s = Tr(lerp(5.9, 4.6, min(1, u * 2)), .7, -.9) @ Rz(202) @ Ry(-20 * min(1, u * 3)); return lerpM(s, m, sm(0, .35, u))
-    shake = (6 * math.sin((f - BITE) * 1.35) * math.exp(-max(0, f - BITE - 12) * .12)) if f < SQ0 + 6 else 0; trem = sm(SQ0, SQ0 + 10, f) * (1 - sm(SPIT - 2, SPIT, f)); b = at_mouth(1.85, -.55, .16, 197 + shake, -14, 6); v = .012 * trem; hold_ = at_mouth(2.50 + v * math.sin(f * 2.3) + .55 * sm(FEAR, FEAR + 14, f), -.98 + .40 * sm(FEAR, FEAR + 14, f), .44 + .06 * sm(FEAR, FEAR + 14, f) + .02 * math.sin(f * .15) + v * math.sin(f * 2.9), 248 + shake + 3 * math.sin(f * .07), 17 + 5 * sm(FEAR, FEAR + 12, f) - 12 * bell(SPIT + 5, 6, f), 3 * math.sin(f * .09))
+    shake = (6 * math.sin((f - BITE) * 1.35) * math.exp(-max(0, f - BITE - 12) * .12)) if f < SQ0 + 6 else 0; trem = sm(SQ0, SQ0 + 10, f) * (1 - sm(SPIT - 2, SPIT, f)); b = at_mouth(1.85, -.55, .16, 197 + shake, -14, 6); v = .012 * trem; hold_ = at_mouth(2.50 + v * math.sin(f * 2.3) + .55 * sm(FEAR, FEAR + 14, f), -.98 + .40 * sm(FEAR, FEAR + 14, f), .44 + LIFT[min(f, NF)] + .06 * sm(FEAR, FEAR + 14, f) + .02 * math.sin(f * .15) + v * math.sin(f * 2.9), 248 + shake + 3 * math.sin(f * .07), 17 + 5 * sm(FEAR, FEAR + 12, f) - 12 * bell(SPIT + 5, 6, f), 3 * math.sin(f * .09))
     if f < FLEE - 4: return lerpM(b, hold_, sm(BITE + 7, BITE + 22, f))
-    p = WAY[f]; z = lerp(-.10, -.46, sm(FL, FL + 14, f)) - .62 * sm(206, 226, f) - .75 * sm(222, NF - 1, f) + float(SE.z(p[0], p[1], f)) * .5; pit = 22 * (1 - sm(FL, FL + 10, f)) - 5 * bell(FL + 14, 6, f) - 5 * sm(210, 230, f); return Tr(p[0], p[1], z) @ Rz(fyaw(f)) @ Ry(-pit) @ Rx(-16 * bell(FL + 13, 9, f))
+    p = WAY[f]; z = lerp(ZF, -.46, sm(FL, FL + 14, f)) - .62 * sm(206, 226, f) - .75 * sm(222, NF - 1, f) + float(SE.z(p[0], p[1], f)) * .5; pit = 20 * (1 - sm(FL, FL + 10, f)) - 5 * bell(FL + 14, 6, f) - 5 * sm(210, 230, f); return Tr(p[0], p[1], z) @ Rz(fyaw(f)) @ Ry(-pit) @ Rx(-16 * bell(FL + 13, 9, f))
+me_ = lambda n: (lambda o: (lambda V, E_: (o.data.vertices.foreach_get("co", V), o.data.edges.foreach_get("vertices", E_), (V.reshape(-1, 3), E_.reshape(-1, 2)))[2])(np.empty(len(o.data.vertices) * 3, "f4"), np.empty(len(o.data.edges) * 2, "i4")))(bpy.data.objects[n]); hg = np.array([S["hinge"], 0, -.10])
+def jawed(f, V): c_, s_ = math.cos(rad(jaw(f))), math.sin(rad(jaw(f))); q = V - hg; return np.c_[q[:, 0] * c_ + q[:, 2] * s_, q[:, 1], -q[:, 0] * s_ + q[:, 2] * c_] + hg
+# he rides on the waves: the tip of his lower jaw always lies 10 cm deep. Too high and he hovers, too deep and the sea runs into his mouth
+VJ = me_("SharkJaw")[0]; VJ = VJ[VJ[:, 0] > 1.25]
+def dip(f): m = np.array(shk(f)); P = jawed(f, VJ) * K @ m[:3, :3].T + m[:3, 3]; return float((P[:, 2] - SE.z(P[:, 0], P[:, 1], f)).min())
+q = np.array([-.10 - dip(min(max(f, BITE + 22), FL - 1)) for f in range(NF + 1)]); w = np.exp(-(np.arange(-8, 9) / 3.2) ** 2); LIFT[:] = np.convolve(np.pad(q, 8, mode="edge"), w / w.sum(), "valid"); print("KIT jaw tip in the water, cm:", [round(dip(f) * 100) for f in range(BITE + 22, FL, 6)], "lift", LIFT[BITE + 22:FL:6].round(2).tolist())
+ZF = shk(FL - 1).translation.z - .5 * float(SE.z(3.71, .88, FL))
 move(S["root"], lambda f: (lambda m: Matrix.LocRotScale(m.translation, m.to_quaternion(), Vector((K, K, K))))(shk(f))); S["root"].scale = (K, K, K)
-jaw = lambda f: float(path([(1, 4), (LEAP + 3, 8), (BITE - 4, 46), (BITE, 9), (BITE + 8, 7), (BITE + 20, 21), (SPIT - 8, 20), (SPIT - 3, 12), (SPIT + 1, 46), (SPIT + 14, 44), (FLEE + 3, 7), (FLEE + 9, 2), (NF, 2)], f)) + (2.6 * math.sin(f * 1.9) * sm(SQ0, SQ0 + 6, f) * (1 - sm(SPIT - 6, SPIT - 2, f)))
 wide = lambda f: sm(FEAR - 40, FEAR - 26, f) * .45 + sm(FEAR - 3, FEAR + 4, f) * .55
 for f in range(1, NF + 1):
     S["jaw"].rotation_euler = (0, rad(jaw(f)), 0); S["jaw"].keyframe_insert("rotation_euler", frame=f); w = wide(f)
@@ -82,4 +90,6 @@ for i, (f0, x, y, z, ro, sz) in enumerate(((60, 1.98, -1.6, 1.16, 10, .19), (67,
 # ---- water
 mo = lambda f: mouth(shk(f)); c1 = (2.7, -.2, 0.); L1 = [crown(3400, BITE - 1, c1, .75, (.8, 3.2), (2., 6.4), (.014, .034), 6, .4, 3), jet(1500, LEAP + 1, LEAP + 9, lambda q: (*np.array(shk(q).translation)[:2], .0), (-1.6, -.5, 2.6), (.014, .034), 1.0, 4, .35), jet(1500, SPIT, SPIT + 9, mo, fwd * 7.5 + (0, 0, 1.6), (.012, .028), .8, 5, .12), crown(2200, FL + 8, (2.95, -.75, 0), .55, (.8, 2.6), (1.4, 4.6), (.014, .032), 6, .4, 6)] + [jet(260, q, q + 5, lambda t: np.r_[tailat(t)[:2], 0.], (r_.uniform(-1.2, 1.2), r_.uniform(-1.2, 1.2), 2.9), (.014, .030), 1.0, 40 + q, .25) for r_ in [np.random.default_rng(3)] for q in range(FL + 8, 212, 6)]
 fl_ = lambda q: (*np.array(shk(q).translation)[:2], .02); L2 = [crown(5200, BITE - 1, c1, .75, (.8, 4.2), (2., 7.4), (.004, .015), 8, .4, 7), jet(2600, LEAP, LEAP + 12, lambda q: (*np.array(shk(q).translation)[:2], .0), (-1.6, -.5, 3.), (.004, .014), 1.5, 8, .4), jet(2600, SPIT, SPIT + 12, mo, fwd * 7. + (0, 0, 1.6), (.004, .012), 1.6, 9, .12), crown(4200, FL + 8, (2.95, -.75, 0), .55, (.8, 3.4), (1.4, 5.6), (.004, .014), 8, .4, 10)] + [jet(420, q, q + 6, lambda t: np.r_[tailat(t)[:2], 0.], (r_.uniform(-1.4, 1.4), r_.uniform(-1.4, 1.4), 3.2), (.004, .013), 1.3, 60 + q, .28) for r_ in [np.random.default_rng(4)] for q in range(FL + 8, 216, 6)] + [jet(1500, FL + 20, 232, lambda t: np.r_[at_way(t) - .1, .03], (0, 0, .8), (.003, .009), .7, 11, .12), jet(260, SQ0, SPIT, mo, (-.2, -.4, -.2), (.004, .009), .5, 12, .2)]
+C0, C1 = BITE + 4, FL + 8; mid_ = lambda f: np.array(shk(f) @ Vector((.80 * K, 0, 0)))[:2]; RL = waterline([(*me_("SharkBody"), None), (*me_("SharkHead"), None), (*me_("SharkJaw"), jawed)], lambda f: shk(f) @ Matrix.Diagonal((K, K, K, 1)), SE, mid_, C0, C1); collar("Shk", SE, mid_, RL, C0, C1, lambda f: sm(C0, C0 + 10, f) * (1 - sm(C1 - 7, C1, f)))
+rl = np.random.default_rng(9); lick = lambda t: (lambda f, w: (*(mid_(f) + np.array([math.cos(w), math.sin(w)]) * (RL[f][int(round(w * 96 / 2 / math.pi)) % 96] + .02)), .05))(int(t), rad(248) + rl.uniform(-1.3, 1.3)); L2.append(jet(1500, BITE + 20, SPIT - 2, lick, (0, 0, .95), (.003, .009), .8, 21, .0))      # the water laps at his chin
 water("Shk", L1, L2, floor=lambda x, y, f: SE.z(x, y, f), voxel=.021); rings(SE.ob, [(BITE, .8, 2.0, 1.1), (FL + 8, .7, 2.2, 1.)]); wake("Flee", SE, at_way, FL + 10, NF); sky(); sun(); wrap_up()

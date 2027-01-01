@@ -343,6 +343,29 @@ def stream(name, f0, f1, p, v, r0, r1, life, stop=None, g=9.81, wild=.35, seed=1
     F_ = [(i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j) for i in range(rings_ - 1) for j in range(seg)]; o = pr.mesh(name, np.zeros((rings_ * seg, 3)), F_, m); pr.cache_mod(o, path_); o.visible_shadow = False
     for n_, v_ in (("ang", np.tile(np.sin(th) * 1.0 + np.cos(th) * .7, rings_)), ("age", np.repeat(s, seg)), ("far", np.repeat(s / life, seg))): o.data.attributes.new(n_, "FLOAT", "POINT").data.foreach_set("value", v_.astype("f4"))
     clockwork([m], 1.); return o
+def waterline(parts, place, sea_, mid, f0, f1, K=96):
+    """where a body meets the water. parts = [(points in the body's own space, edges, move(f) or None)], place(f) = its 4x4 place, mid(f) = a point inside the outline.
+    returns R[picture, K] = how far from mid the skin is, in K directions"""
+    R = np.zeros((NF + 1, K)); th = np.arange(K) * 2 * math.pi / K
+    for f in range(f0, f1 + 1):
+        m = np.array(place(f)); c = mid(f); Q = []
+        for V, E_, mv in parts:
+            P = V if mv is None else mv(f, V); P = P @ m[:3, :3].T + m[:3, 3]; h = P[:, 2] - sea_.z(P[:, 0], P[:, 1], f); i, j = E_.T; k = h[i] * h[j] < 0; t = (h[i] / np.where(h[i] == h[j], 1, h[i] - h[j]))[k][:, None]; Q.append((P[i[k]] + (P[j[k]] - P[i[k]]) * t)[:, :2] - c)
+        Q = np.concatenate(Q); b = np.round(np.arctan2(Q[:, 1], Q[:, 0]) * K / 2 / math.pi).astype(int) % K; r = np.zeros(K); np.maximum.at(r, b, np.hypot(*Q.T)); ok = r > .02
+        if ok.sum() < 8: R[f] = R[f - 1]; continue
+        r = np.interp(np.arange(K), np.r_[np.nonzero(ok)[0] - K, np.nonzero(ok)[0], np.nonzero(ok)[0] + K], np.tile(r[ok], 3)); w = np.exp(-(np.arange(-5, 6) / 1.8) ** 2); R[f] = np.convolve(np.r_[r[-5:], r, r[:5]], w / w.sum(), "valid")
+    for _ in range(2): R[f0 + 1:f1] = (R[f0:f1 - 1] + 2 * R[f0 + 1:f1] + R[f0 + 2:f1 + 1]) / 4
+    return R
+def collar(name, sea_, mid, R, f0, f1, amount=lambda f: 1., up=.035):
+    """foam and a little swell of water right around a body that stands in the sea (R from waterline). Without it big things look pasted on, or as if they hover"""
+    off = np.array([-.08, -.03, 0., .02, .045, .08, .13, .20, .30, .42]); K = R.shape[1]; M = len(off); th = np.arange(K) * 2 * math.pi / K; d = np.stack([np.cos(th), np.sin(th)], 1); X = np.zeros((NF, K * M, 3), "f4"); X[..., 2] = -40
+    for f in range(f0, f1 + 1): P = (np.array(mid(f))[None, None] + d[None] * np.maximum(R[f][None] + off[:, None], .01)[..., None]).reshape(-1, 2); X[f - 1] = np.c_[P, sea_.z(P[:, 0], P[:, 1], f) + .012 + up * np.repeat(np.exp(-((off - .01) / .055) ** 2), K)]
+    m, nt, b = nodes("Collar" + name); L = nt.links.new; ti = pr.val(nt, 0., "time"); pos = nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"]; o_ = attr(nt, "off"); am = pr.val(nt, 0., "amount")
+    def lace(sc_, off_, go): q = nt.nodes.new("ShaderNodeCombineXYZ"); L(pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", ti, go), off_), q.inputs[0]); L(pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", ti, -.6 * go), off_ * .6), q.inputs[1]); v = nt.nodes.new("ShaderNodeVectorMath"); v.operation = "MULTIPLY_ADD"; L(pos, v.inputs[0]); v.inputs[1].default_value = (sc_, sc_, 0); L(q.outputs[0], v.inputs[2]); im = nt.nodes.new("ShaderNodeTexImage"); im.image = bpy.data.images.load(os.path.join(pr.SURF, "foam.png"), check_existing=True); im.image.colorspace_settings.name = "Non-Color"; L(v.outputs[0], im.inputs[0]); q = nt.nodes.new("ShaderNodeSeparateColor"); L(im.outputs[0], q.inputs[0]); return q.outputs[0]
+    tex = pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", lace(.62, .1, .020), .5), pr.mth(nt, "MULTIPLY", lace(1.7, .43, -.035), .5)); core = pr.mth(nt, "MULTIPLY", rng(nt, o_, .012, .060, .92, 0.), rng(nt, tex, .15, .55, .35, 1.)); lev = pr.mth(nt, "SUBTRACT", 1.0, rng(nt, o_, .02, .40, .80, .05)); web = rng(nt, pr.mth(nt, "SUBTRACT", tex, lev), 0, .16); veil = rng(nt, o_, .0, .30, .28, 0.); mask = pr.mth(nt, "MULTIPLY", pr.mth(nt, "MAXIMUM", pr.mth(nt, "MAXIMUM", core, pr.mth(nt, "MULTIPLY", web, rng(nt, o_, .30, .41, 1., 0.))), veil), am)
+    c = mix(nt, rng(nt, mask, .30, .95), "#6FBFD2", pr.FOAM); L(c, b.inputs["Base Color"]); L(c, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .16; setp(b, Roughness=.6, Specular_IOR_Level=.3); L(mask, b.inputs["Alpha"]); m.surface_render_method = "BLENDED"
+    for f in range(f0, f1 + 1, 2): am.node.outputs[0].default_value = amount(f); am.node.outputs[0].keyframe_insert("default_value", frame=f)
+    fc = [(r * K + i, r * K + (i + 1) % K, (r + 1) * K + (i + 1) % K, (r + 1) * K + i)[::-1] for r in range(M - 1) for i in range(K)]; ob = pr.mesh("Collar" + name, X[f0].astype(float), fc, m, None, True); ob.data.attributes.new("off", "FLOAT", "POINT").data.foreach_set("value", np.repeat(off, K).astype("f4")); p = os.path.join(CACHE, f"collar{name}_{a.get('name', 'shot')}.pc2"); sea.pc2(p, X); pr.cache_mod(ob, p); ob.visible_shadow = False; clockwork([m]); return ob
 def wake(name, sea_, way, f0, f1, w0=.20, w1=1.15, life=2.8, k=.62, z0=0.):
     """the white trail something leaves in the water: a strip along way(f) -> (x, y). Foam is born where it passes, spreads to the sides and breaks up"""
     T = np.arange(f0, f1 + .1, .5); C = np.array([way(t) for t in T], float); D = np.gradient(C, axis=0); D /= np.maximum(np.linalg.norm(D, axis=1, keepdims=True), 1e-6); N = np.stack([-D[:, 1], D[:, 0]], 1); M = 13; u = np.linspace(-1, 1, M); XY = (C[:, None] + N[:, None] * (u * w1)[None, :, None]).reshape(-1, 2); n = len(XY); X = np.zeros((NF, n, 3), "f4")
