@@ -1,6 +1,6 @@
 # Never Fall Asleep In A Shipping Container 🦆
 
-Status: version 3 finished and delivered on 31 December 2026. The file was sent again as a lighter one (141 MB) after the user heard no sound past second 54. The user liked version 1 better than version 2, so the extra opening is gone. Version 3 (2191 pictures, 73.0 s, 1080x1920) has a new ship, wave, shark, a small hole that the duck really plugs, real fists on the door, recorded sounds and hours instead of days at sea. The video itself is not in the repo. The user's idea (container, ocean, rubber ducks, raft of ten thousand). Rival: the ocean.
+Status: version 3 finished and delivered on 31 December 2026. The file was sent again as a lighter one (141 MB) after the user heard no sound past second 54. Version 3c (1 January 2027): he pounds on the door with the side of his fist, as the user asked. The user liked version 1 better than version 2, so the extra opening is gone. Version 3 (2191 pictures, 73.0 s, 1080x1920) has a new ship, wave, shark, a small hole that the duck really plugs, real fists on the door, recorded sounds and hours instead of days at sea. The video itself is not in the repo. The user's idea (container, ocean, rubber ducks, raft of ten thousand). Rival: the ocean.
 The title keeps the ducks a surprise, only the emoji hints at them.
 
 ## What goes wrong, and what you fix it with
@@ -46,7 +46,7 @@ Harbor with crane, ship and trash can on one side | open ocean on the other. The
 | Voice | Picture | Camera |
 |---|---|---|
 | You fall asleep... | You snore in the net, boxes behind you, friend counts outside. Light flips from harbor to dark sea | Slow push in, then out through the open side: ocean everywhere |
-| So you bang on the door... | Fists on metal, mouth wide open, nobody on deck | Through the door to the outside lock and back |
+| So you bang on the door... | The side of his fists on metal, mouth wide open, nobody on deck | Through the door to the outside lock and back |
 | But a giant wave... | Wave stands up, ship tips, container slides, splash | Rides down with the container |
 | Now there's a hole... | Jet of water hits your face, cheeks wobble | Straight along the jet into your face |
 | So you rip open a box... | Rip, one duck looks at you. Rip, rip, rip, all ducks. Squeak, it fits | Close on the duck, fast swing along the boxes, close on the hole |
