@@ -7,6 +7,7 @@ description: Writes and plans 3D story Shorts in the style of the Davee3D channe
 
 Input: a topic. Output: title, checked script, shot plan, then (after the user's yes) the render with `blender/checkpoint/`.
 Numbers and what was *not* verified: `evidence.md`. Camera, captions and look: `look-and-camera.md`. A finished example: `example-army-base.md`.
+**Read first:** [what-the-user-taught.md](what-the-user-taught.md): every correction the user ever gave, as rules, plus the house settings (voice, captions, file).
 
 ## The five things that make this style
 1. **One camera, zero cuts.** The camera flies through one set for the whole minute. Everything built stays standing behind the later builds.

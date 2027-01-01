@@ -1,0 +1,1 @@
+f=$1; ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames,duration,sample_rate,bit_rate -of csv "$f"; ffmpeg -nostats -i "$f" -map 0:a -af ebur128=peak=true -f null - 2>&1 | grep -E "^ +(I|Peak):"; ffmpeg -nostats -i "$f" -map 0:a -af silencedetect=n=-50dB:d=.25 -f null - 2>&1 | grep silence_ || echo "no silent gaps"

@@ -26,6 +26,8 @@ This repo is an editing assistant for military / airsoft POV clip Shorts.
 - **Detail by default (the user's words: "learn how to make detailed textures instantly without me pointing it out to you"):** every 3D model gets
   real parts, seams, wear, print and layered textures from the first version on, and every hand, contact, size and exit is checked in stills
   before a full render. Lists: `.claude/skills/one-take-story-shorts/detail-and-checks.md`, texture painter: `blender/ducks/surfaces.py`.
+- **Everything the user already corrected once** is in `.claude/skills/one-take-story-shorts/what-the-user-taught.md` (story, picture, hands, sound, voice, captions, way of working).
+  Read it before every script and before every first test picture. A new correction gets its own row there in the same turn: the user must never have to say something twice.
 - **Where 3D videos are rendered:** from the video after the duck raft on, on the user's own Windows PC (RTX 4060 Ti with 8 GB, 32 GB RAM), in a local session in the
   folder "3D animations", not on a cloud machine. Cloud sessions may write scripts, build and test single pictures. If a session is not on that PC, say so before any long render.
   First time there: check Blender, run a short speed test, tell the user the measured time. Ask before installing anything.
