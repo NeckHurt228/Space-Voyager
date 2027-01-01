@@ -350,6 +350,7 @@ def c_hands(o):
 def c_clothes(o):
     f = film(o)
     for i, w in places(f, o.what or stop("which scene? For example: clothes s4:1-100")):
+        print("poke: trousers through the shirt, {picture: (points, millimetres)}. Under 5 points are mostly hidden, look at them: stills. inside: white band seen through the sleeve, should be empty")
         for t in ("pokechk", "inside"): ok, *_ = run(f, i, os.path.join(f.work, "poses"), tag="k_", size=(360, 640), extra=["--tool", f"{t}:{o.step},{w[0]},{w[-1]}"], args=o.arg); print("\n".join(l.strip() for l in open(os.path.join(f.work, "logs", f"k_{i}.log"), encoding="utf-8", errors="replace") if l.startswith("KIT " + ("poke" if t == "pokechk" else "inside"))) if ok else why(f, i, "k_"))
 
 
