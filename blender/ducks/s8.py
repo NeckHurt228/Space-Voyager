@@ -29,11 +29,9 @@ def shk(f):
     p = WAY[f]; z = lerp(ZF, -.46, sm(FL, FL + 14, f)) - .62 * sm(206, 226, f) - .75 * sm(222, NF - 1, f) + float(SE.z(p[0], p[1], f)) * .5; pit = 20 * (1 - sm(FL, FL + 10, f)) - 5 * bell(FL + 14, 6, f) - 5 * sm(210, 230, f); return Tr(p[0], p[1], z) @ Rz(fyaw(f)) @ Ry(-pit) @ Rx(-16 * bell(FL + 13, 9, f))
 me_ = lambda n: (lambda o: (lambda V, E_: (o.data.vertices.foreach_get("co", V), o.data.edges.foreach_get("vertices", E_), (V.reshape(-1, 3), E_.reshape(-1, 2)))[2])(np.empty(len(o.data.vertices) * 3, "f4"), np.empty(len(o.data.edges) * 2, "i4")))(bpy.data.objects[n]); hg = np.array([S["hinge"], 0, -.10])
 def jawed(f, V): c_, s_ = math.cos(rad(jaw(f))), math.sin(rad(jaw(f))); q = V - hg; return np.c_[q[:, 0] * c_ + q[:, 2] * s_, q[:, 1], -q[:, 0] * s_ + q[:, 2] * c_] + hg
-# he rides on the waves: his lower lip stays 15 cm above the sea, so the chin lies deep in it. While he spits with his jaw wide open, the jaw is 10 cm deep. Too high and he hovers, too deep and the sea runs into his mouth
-VJ = me_("SharkJaw")[0]; VJ = VJ[VJ[:, 0] > 1.25]
-def dip(f): m = np.array(shk(f)); P = jawed(f, VJ) * K @ m[:3, :3].T + m[:3, 3]; return float((P[:, 2] - SE.z(P[:, 0], P[:, 1], f)).min())
+# he rides on the waves: his lower lip stays 19 cm above the sea, so the chin lies deep in it; with his jaw wide open 7 cm, so the teeth never float loose. Too high and he hovers, too deep and the sea runs into his mouth
 def lip(f): m = np.array(shk(f)); p = (jawed(f, np.array([[1.985, 0, -.02]])) * K @ m[:3, :3].T + m[:3, 3])[0]; return float(p[2] - SE.z(p[0], p[1], f))
-q = np.array([min(-.10 - dip(g), .15 - lip(g)) for g in (min(max(f, BITE + 22), FL - 1) for f in range(NF + 1))]); w = np.exp(-(np.arange(-8, 9) / 3.2) ** 2); LIFT[:] = np.convolve(np.pad(q, 8, mode="edge"), w / w.sum(), "valid"); print("KIT jaw tip in the water, cm:", [round(dip(f) * 100) for f in range(BITE + 22, FL, 6)], "lift", LIFT[BITE + 22:FL:6].round(2).tolist())
+q = [lerp(.19, .07, sm(24, 40, jaw(g))) - lip(g) for g in range(BITE + 22, FL)]; q = np.array([max(q[i:i + 2]) if i + BITE + 22 >= 146 else q[i] for i in range(len(q))]); w = np.exp(-(np.arange(-8, 9) / 2.4) ** 2); LIFT[:] = np.interp(range(NF + 1), range(BITE + 22, FL), np.convolve(np.pad(q, 8, mode="edge"), w / w.sum(), "valid")); print("KIT lip above the sea, cm:", [round(lip(f) * 100) for f in range(BITE + 22, FL, 6)])
 ZF = shk(FL - 1).translation.z - .5 * float(SE.z(3.71, .88, FL))
 move(S["root"], lambda f: (lambda m: Matrix.LocRotScale(m.translation, m.to_quaternion(), Vector((K, K, K))))(shk(f))); S["root"].scale = (K, K, K)
 wide = lambda f: sm(FEAR - 40, FEAR - 26, f) * .45 + sm(FEAR - 3, FEAR + 4, f) * .55
