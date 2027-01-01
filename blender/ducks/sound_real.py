@@ -44,7 +44,7 @@ whoosh("s1", 47, -31)
 # ---- s2 inside the box at sea, the ship from outside, his fists on the steel
 bed("s2", 1, "s3", 1, "ocean", -37, 0, 12, 45, 700, .1, .1); bed("s2", 24, "s2", 78, "ocean", -35, 0, 12, 80, 4000, .3, .4); ev("s2", 12, "creak", -25, 1.4, 1.7, 1.9, 60, 3000, .2, 1., .2, .5)
 for f in (1, 28, 66): whoosh("s2", f)
-for i, f in enumerate((84, 92, 100, 108, 117, 126)): knock("s2", f, (-13, -14.5, -14, -16, -15, -15)[i], (0, 1, 0, 1, 0, 2)[i], .15 * (-1) ** i, (1., .97, 1.03, .96, 1.02, 1.)[i])
+for i, f in enumerate((84, 92, 100, 108, 117, 126)): knock("s2", f, (-13, -14.5, -14, -16, -15, -15)[i], (0, 1, 0, 1, 0, 2)[i], .15 * (-1) ** i, (.84, .81, .86, .80, .85, .83)[i])          # the side of a fist: deeper than knuckles
 # ---- s3 the wave comes, breaks on the ship, the box slides over the edge and falls
 bed("s3", 1, "s4", 1, "ocean", -36, 0, 12, 60, 4000, .1, .1); ev("s3", 34, "wave", -13, 0, 3.4, 1.35, 35, 8000, -.2, 1., .3, 1.2); ev("s3", 32, "crash", -13, .1, 2.6, .20, 35, 8500, -.2, .92, .004, 1.); ev("s3", 40, "creak", -21, 1.5, 1.6, 1.6, 45, 3000, .1, .72, .05, .5); ev("s3", 78, "scrape", -18, .35, 1.6, 1.0, 50, 5500, .2, .85, .12, .35)
 for f, i in ((64, 0), (74, 1)): knock("s3", f, -23, i, .2, .55)

@@ -19,7 +19,8 @@ The user should never have to ask for detail or point at a wrong hand. Both list
 ## 2. Look at these in still pictures before any full render
 | Check | Wrong | Right |
 |---|---|---|
-| Hands | flat or pointing fingers on a knock | fist with the knuckles on the surface, one hand after the other. Shh = one finger. Shouting = hands beside the mouth, not across the nose |
+| Hands | flat or pointing fingers, or the knuckles, on a door he pounds for help | the SIDE of the fist (little finger edge) hits, palm edge flat on the surface, forearm standing up, elbow bent, one arm after the other (`s2.py`, `fix`). Land it on a ridge of corrugated steel, not over a groove, and measure the gap (`touch`, `--arg dbg=file`, 0 to 5 mm). Shh = one finger. Shouting = hands beside the mouth, not across the nose |
+| Shirt | skin comes through the collar or sleeve for 2 or 3 pictures in a fast turn | `B.cloth_kw = dict(ease=.0105)` before `perform`, and give the turn 9 pictures instead of 6 |
 | Fist | the thumb hangs down like a hook | the thumb lies across the first two fingers (`human.py` does this for every "fist") |
 | Hands on the hips, on an armrest | fists hang in the air next to the body | write the hand value `HIP` or the armrest value, `base.py` (`SPOTS`) puts the hand on the real place |
 | Cloth and sails | a gust blows the sail through the chair in front of it | look at the picture with the strongest wind, from behind |

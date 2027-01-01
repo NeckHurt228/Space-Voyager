@@ -177,7 +177,7 @@ def perform(H, beats, fix=None, blinks=(), seed=0., life=1., cloth_on=True, fold
             q = Q[f - s]; q = fix(q, f) if fix else q; H.Q[f] = q; H.apply(q, f)
             for o, bone, rest, turn in H.fixed: H.place(o, bone, rest, turn); o.keyframe_insert("location", frame=f); o.keyframe_insert("rotation_euler", frame=f)
     hold(H.root)
-    if cloth_on and a.get("cloth", "1") != "0": H.ob["cloth"] = cloth.dress(H, "outfit_male_casualsuit04", 0, range(1, NF + 1), os.path.join(CACHE, folder))
+    if cloth_on and a.get("cloth", "1") != "0": H.ob["cloth"] = cloth.dress(H, "outfit_male_casualsuit04", 0, range(1, NF + 1), os.path.join(CACHE, folder), **getattr(H, "cloth_kw", {}))          # H.cloth_kw = dict(ease=.0105): more room, for fast turns where skin comes through the collar
 def local(H, p): return np.array(H.M.inverted() @ Vector(np.asarray(p, float).tolist()))          # a place in the world, seen from the person
 def callout(H, q, k=1., gap=.074):
     """both hands around the mouth, like calling somebody from far away. The hands follow the head"""
