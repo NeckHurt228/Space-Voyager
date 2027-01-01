@@ -42,13 +42,15 @@ def wrinkle(P, net, k=.0065):
     r = np.random.default_rng(4); N = net.normals(P); h = np.zeros(len(P))
     for _ in range(9): d = r.normal(0, 1, 3) * np.array([.75, .6, 1.]); d /= np.linalg.norm(d); h += np.sin(P @ d * 2 * math.pi / r.uniform(.09, .20) + r.uniform(0, 6.28)) / 3
     return N * (h * k)[:, None]
-def solve(net, rest, Y, dn, ds, dh, loose=1.11, ease=.0065, sub=3, it=14, grav=6.5, damp=.965, bend=.16, log=print, settle=40):
-    """Y = skinned shirt for every frame. Returns the draped one."""
+def solve(net, rest, Y, dn, ds, dh, loose=1.11, ease=.0065, sub=3, it=14, grav=6.5, damp=.965, bend=.16, log=print, settle=40, starts=()):
+    """Y = skinned shirt for every frame. Returns the draped one. starts = places in Y where the person is suddenly somewhere else (behind a hidden cut): there the shirt is dressed anew"""
     t0 = time.time(); N0 = net.normals(rest); sm = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1)); fr = sm(dn, .018, .11); puff = ease * (.35 + .65 * fr) + .007 * sm(-dh, -.16, 0) * fr + .005 * sm(-ds, -.06, 0); R0 = rest + N0 * puff[:, None]
     C = np.concatenate([net.E, net.D, net.B]); k = np.concatenate([np.full(len(net.E), 1.), np.full(len(net.D), .45), np.full(len(net.B), bend)]); l0 = np.linalg.norm(R0[C[:, 0]] - R0[C[:, 1]], axis=1); lo = 1 + (loose - 1) * fr[C].mean(1); l0 *= lo; ia, ib = C[:, 0], C[:, 1]; w = np.bincount(ia, k, net.n) + np.bincount(ib, k, net.n); idx = np.concatenate([ia, ib]); leash = .0015 + fr * (.020 + .030 * sm(-dh, -.20, 0) + .012 * sm(-ds, -.08, 0)); inner = puff * .75
     rs = np.random.default_rng(1); X = Y[0] + net.normals(Y[0]) * puff[:, None] + wrinkle(rest, net) * fr[:, None]; V = np.zeros_like(X); out = []; dt = 1 / 30 / sub; prev = Y[0]
     for f in range(len(Y)):
-        for q in range(sub + (settle if f == 0 else 0)):
+        new = f == 0 or f in starts
+        if new and f: X = Y[f] + net.normals(Y[f]) * puff[:, None] + wrinkle(rest, net) * fr[:, None]; V = np.zeros_like(X); prev = Y[f]
+        for q in range(sub + (settle if new else 0)):
             u = min(1., (q + 1) / sub); T = prev + (Y[f] - prev) * u; Nt = net.normals(T); old = X; X = X + V * dt; X[:, 2] -= grav * dt * dt * fr; T_ = T + Nt * puff[:, None]
             for _ in range(it):
                 d = X[ib] - X[ia]; l = np.sqrt((d * d).sum(1)) + 1e-9; s_ = k * (l - l0) / l; s_ = np.where((l < l0) & (k > .9), s_ * .55, s_); m = d * (s_ * .5)[:, None]; X = X + np.stack([np.bincount(idx, np.concatenate([m[:, j], -m[:, j]]), net.n) for j in range(3)], 1) * (1.75 / w)[:, None]

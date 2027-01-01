@@ -180,7 +180,7 @@ def perform(H, beats, fix=None, blinks=(), seed=0., life=1., cloth_on=True, fold
             q = Q[f - s]; H.Q[f] = q; H.apply(q, f)
             for o, bone, rest, turn in H.fixed: H.place(o, bone, rest, turn); o.keyframe_insert("location", frame=f); o.keyframe_insert("rotation_euler", frame=f)
     hold(H.root)
-    if cloth_on and a.get("cloth", "1") != "0": H.ob["cloth"] = cloth.dress(H, "outfit_male_casualsuit04", 0, range(1, NF + 1), os.path.join(CACHE, folder), **getattr(H, "cloth_kw", {}))          # H.cloth_kw = dict(ease=.0105): more room, for fast turns where skin comes through the collar
+    if cloth_on and a.get("cloth", "1") != "0": H.ob["cloth"] = cloth.dress(H, "outfit_male_casualsuit04", 0, range(1, NF + 1), os.path.join(CACHE, folder), starts=tuple(b[0] - 1 for b in beats[1:]), **getattr(H, "cloth_kw", {}))          # H.cloth_kw = dict(ease=.0105): more room, for fast turns where skin comes through the collar
 def local(H, p): return np.array(H.M.inverted() @ Vector(np.asarray(p, float).tolist()))          # a place in the world, seen from the person
 def handmix(H, q, sd, wrist, turn, curl, k):
     """k = 0: the hand of this pose, 1: this hand (place of the wrist, turn, fingers) exactly, in between: on the way there"""
