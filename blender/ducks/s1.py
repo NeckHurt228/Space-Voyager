@@ -28,12 +28,12 @@ def onwall(q, k):
         q = handmix(P, q, sd, c - fi * .080 * P.scale, T, (-.7, -.14, -.12, -.10, -.04, .2), k)
     return q
 perform(P, [(1, NF, [(1, 0, cnt)] + [x for c in COUNT for x in ((c - 1, 3, nod), (c + 5, 4, cnt))] + [(TURN[0], 12, call), (TURN[1] + 3, 5, call2), (TURN[1] + 12, 5, call)], lambda f: (lerp(np.array((*WALL, .09 * math.sin(math.pi * sm(*TURN, f)))), np.array((-3.98, -.60, 0)), sm(*TURN, f)), (0, 0, lerp(86, -14, sm(*TURN, f)))))], fix=lambda q, f: callout(P, onwall(q, 1 - sm(TURN[0], TURN[0] + 7, f)), sm(TURN[0] + 6, TURN[1] + 2, f)), seed=4, blinks=(TURN[1] + 8,), folder="cloth_s1p")
-for n, c in zip("8 9 10".split(), COUNT):                         # pops up at the word, hangs in the air for a moment, shrinks away upwards when the next one comes
-    o = kit.text(n, font="Anton-Regular", size=.46, extrude=.035, bevel=.008, loc=(0, 0, 0), material=plain("Num" + n, "#FFC72E", .45, .3)); e = c + 12
+for n, c, sz, nx, nz in (("8", COUNT[0], 1.02, -3.74, 2.14), ("9", COUNT[1], .88, -3.74, 2.06), ("10", COUNT[2], .56, -3.74, 1.80)):       # the further the camera, the bigger the number.                        # pops up at the word, hangs in the air for a moment, shrinks away upwards when the next one comes
+    o = kit.text(n, font="Anton-Regular", size=sz, extrude=.06 * sz, bevel=.008, loc=(0, 0, 0), material=plain("Num" + n, "#FFC72E", .45, .3)); e = c + 12
     grow = lambda f, c=c, e=e: 0. if f < c else (1.25 * sm(c, c + 3, f) if f < c + 3 else lerp(1.25, 1., sm(c + 3, c + 6, f))) * (1 - sm(e - 3, e + 1, f))
-    move(o, lambda f, c=c, e=e, g=grow: ((-3.74, -.62, 1.72 + .06 * sm(c, c + 5, f) + .22 * sm(e - 4, e + 1, f)), (90, -7 + 5 * math.sin((f - c) * .5) * math.exp(-max(0, f - c) / 5.), -14), max(.001, g(f))), scale=True)
+    move(o, lambda f, c=c, e=e, g=grow, nx=nx, nz=nz: ((nx, -.62, nz + .06 * sm(c, c + 5, f) + .22 * sm(e - 4, e + 1, f)), (90, -7 + 5 * math.sin((f - c) * .5) * math.exp(-max(0, f - c) / 5.), -14), max(.001, g(f))), scale=True)
 fit_light(B, P)
 # ---- camera: his face, then back until both are in the picture (you inside, he outside, the wall between you), then in to the friend
-CK_ = [(1, (-.62, -1.62, 1.62, -1.00, .05, 1.30)), (14, (-.66, -1.80, 1.62, -1.02, .05, 1.30)), (31, (-3.45, -6.75, 2.15, -2.35, .0, 1.25)), (42, (-3.62, -6.35, 2.05, -2.55, .0, 1.25)), (57, (-4.15, -3.35, 1.60, -3.58, -.45, 1.36)), (72, (-4.38, -2.85, 1.45, -3.95, -.55, 1.14)), (88, (-4.30, -2.60, 1.45, -3.98, -.55, 1.16))]
+CK_ = [(1, (-.62, -1.62, 1.62, -1.00, .05, 1.30)), (14, (-.66, -1.80, 1.62, -1.02, .05, 1.30)), (30, (-3.45, -6.05, 2.10, -2.38, .0, 1.36)), (42, (-3.60, -5.65, 2.00, -2.55, .0, 1.38)), (57, (-4.15, -3.35, 1.60, -3.58, -.45, 1.36)), (72, (-4.38, -2.85, 1.45, -3.95, -.55, 1.14)), (88, (-4.30, -2.60, 1.45, -3.98, -.55, 1.16))]
 fly(lambda f: (lambda q: (q[:3], q[3:]))(spline(CK_, f)))
 sky("#D9ECFB", "#4C9DF0"); sun(3.7); C.lamp(45.); wrap_up(haze=.45, start=20.)
