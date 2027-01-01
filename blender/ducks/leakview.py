@@ -80,8 +80,9 @@ class Leak:
         if len(P): v = P[:, 3:6]; sp = np.maximum(np.linalg.norm(v, axis=1), 1e-6); st = np.minimum(sp / 30 * .22, P[:, 6] * 1.15); K = np.array([-2., -1., 0., 1., 2.]); K = K if np.quantile(P[:, 6], .95) > .0145 else K[1:4]; s.put(s.liq, (P[:, None, :3] + (v / sp[:, None] * st[:, None])[:, None] * K[None, :, None]).reshape(-1, 3), np.repeat(P[:, 6], len(K)) * np.tile(1 - .05 * abs(K), len(P)), np.repeat(P[:, 7], len(K)))
         else: s.put(s.liq, np.array([[0, 0, -900.]]), [.001], [0.])
         if not big:                                                        # close to the camera: fine drops, and the spray thins out while it flies (a drop shrinks away, it never blinks out)
-            if len(D): D = D.copy(); D[:, 6] *= np.clip((1.0 - .72 * np.clip((D[:, 7] - .10) / .38, 0, 1) - own(D[:, 6])) / .14, 0, 1) * .62
-            if len(L_): L_ = L_.copy(); L_[:, 6] *= np.where(own(L_[:, 6]) < .75, .56, 0.)
+            up = lambda q: np.clip((q[:, 5] + 2.6) / 1.2, 0, 1) * np.clip((.75 - q[:, 2]) / .25, 0, 1)          # 1 = thrown up by the floor where the jet lands: these stay big
+            if len(D): D = D.copy(); g_ = up(D); D[:, 6] *= np.clip((1.0 - .72 * (1 - g_) * np.clip((D[:, 7] - .10) / .38, 0, 1) - own(D[:, 6])) / .14, 0, 1) * (.62 + .36 * g_)
+            if len(L_): L_ = L_.copy(); g_ = up(L_); L_[:, 6] *= np.where(own(L_[:, 6]) < .75, .56 + .38 * g_, .9 * g_)
         D = np.concatenate([np.c_[D[:, :7], np.full(len(D), .12)] if len(D) else np.zeros((0, 8)), np.c_[L_[:, :6], L_[:, 6] * .50, L_[:, 7] * .3]]); D = D[D[:, 6] > .0002]
         if len(D): s.drops(D[:, :3], D[:, 3:6], D[:, 6], D[:, 7], .0008 if big else .00055)
         else: s.drops(np.array([[0, 0, -900.]]), np.ones((1, 3)), [.001], [0.])
