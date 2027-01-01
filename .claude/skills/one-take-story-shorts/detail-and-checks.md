@@ -54,3 +54,6 @@ The user should never have to ask for detail or point at a wrong hand. Both list
 - The ship reacts to the water: it heaves up with the wave, rolls, and comes back. Things that float follow the simulated water level (`storm.py float`), not a number somebody typed in.
 - The wave must be higher than the thing it hits, but the hero and the container stay visible: check the slam, the slide and the landing in stills before the render.
 - Sound cues follow the picture: read the moment of contact from the simulation and put the hit there.
+- Only really thin water may be see-through, and behind it there must be deep blue, never the sky: otherwise a wave gets a pale hole.
+- Something that falls into water needs its own splash (`storm.splash`): separate jets along its walls, strongest away from the camera. One even white cloud hides the hero and looks like a blob.
+- Look at the first ten pictures of a long render before letting it run on. Three mistakes in the storm scene were found that way.
