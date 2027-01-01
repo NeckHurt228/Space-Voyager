@@ -36,6 +36,7 @@ Steps 4 and 5 come before 6 because the long render is the only step that takes 
 | `joins` | where two scenes meet: `{"after": "s2", "kind": "whip", "dir": 1}`. `whip` = sideways swing (dir 1 right, -1 left), `foam` = water rushes over the lens, `deep` = dark water and bubbles, `cut` = only no motion blur. `"s9:59"` = a jump inside a scene after picture 59 |
 | `words`, `voice`, `sounds`, `sound` | caption times, voice file, folder with recordings, list of cues |
 | `base` | an already finished film. Pictures nobody rendered again are taken from it |
+| `samples` | how often every point is calculated. 1 is what the duck film uses. With a graphics card 16 may cost little and gives calmer edges and softer shadows: `speed` shows both side by side with their times. Decide before the first full picture and keep it for the whole film. Repairs of the duck film stay at 1 |
 | `end_dark` | the last five pictures go dark, for a loop that starts again |
 
 Pictures are counted from 1, in the film and in each scene. 30 pictures are one second.

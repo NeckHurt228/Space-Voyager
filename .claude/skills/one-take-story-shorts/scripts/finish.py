@@ -119,9 +119,9 @@ class Reader:
     """hands out raw pictures of the film one after the other, no matter where they lie"""
     def __init__(s, film, W, H): s.film, s.W, s.H, s.p, s.key = film, W, H, None, None
     def stream(s, file, g0, off):
-        """reads on from picture off. It jumps to half a picture before it: exactly on it, rounding sometimes skips one and the whole stretch is a picture late"""
+        """reads on from picture off. It jumps to a quarter of a picture before it: exactly on it, rounding sometimes skips a picture, and half a picture before it ffmpeg shows the first one twice"""
         if s.key != (file, g0):
-            s.close(); s.p = subprocess.Popen([FFMPEG, "-v", "error", "-ss", f"{max(0, off - 1.5) / s.film.fps:.5f}", "-i", file, "-vf", f"scale={s.W}:{s.H}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            s.close(); s.p = subprocess.Popen([FFMPEG, "-v", "error", "-ss", f"{max(0, off - 1.25) / s.film.fps:.5f}", "-i", file, "-vf", f"scale={s.W}:{s.H}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         b = s.p.stdout.read(s.W * s.H * 3); s.key = (file, g0 + 1); return np.frombuffer(b, "u1").reshape(s.H, s.W, 3) if len(b) == s.W * s.H * 3 else None
     def raw(s, g, kind):
         i, f = s.film.scene(g)
