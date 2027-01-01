@@ -1,0 +1,15 @@
+{
+ "name": "NAME",
+ "fps": 30,
+ "size": [1080, 1920],
+ "scenes": [
+  {"id": "s1", "file": "s1.py", "pictures": 90, "note": "the words the voice says here"}
+ ],
+ "joins": [],
+ "end_dark": false,
+ "words": "words.json",
+ "voice": "voice.wav",
+ "sounds": "sounds",
+ "sound": "sound.py",
+ "work": "work"
+}

@@ -64,12 +64,12 @@ N = 10000
 
 def layout(seed=5):
     """where every duck ends up: close together near the boy, thinner outside, never overlapping"""
-    from scipy.spatial import cKDTree
+    from kit3d import pairs
     r = np.random.default_rng(seed); n = N; u = (np.arange(n) + .5) / n
     rad = np.where(u < .62, 7.4 * np.sqrt(u / .62), 7.4 + 7.5 * ((u - .62) / .38) ** 1.25); th = r.uniform(0, 2 * math.pi, n)
     P = np.stack([rad * np.cos(th), rad * np.sin(th)], 1); want = np.where(rad < 7.4, .158, .19)
     for it in range(60):
-        t = cKDTree(P); pr = t.query_pairs(.19, output_type="ndarray"); d = P[pr[:, 0]] - P[pr[:, 1]]; L = np.linalg.norm(d, axis=1); w = (want[pr[:, 0]] + want[pr[:, 1]]) / 2; m = L < w; pr, d, L, w = pr[m], d[m], L[m], w[m]
+        pr = pairs(P, .19); d = P[pr[:, 0]] - P[pr[:, 1]]; L = np.linalg.norm(d, axis=1); w = (want[pr[:, 0]] + want[pr[:, 1]]) / 2; m = L < w; pr, d, L, w = pr[m], d[m], L[m], w[m]
         if len(pr) == 0: break
         s = d / np.maximum(L, 1e-5)[:, None] * ((w - L) * .42)[:, None]; np.add.at(P, pr[:, 0], s); np.add.at(P, pr[:, 1], -s)
     return P

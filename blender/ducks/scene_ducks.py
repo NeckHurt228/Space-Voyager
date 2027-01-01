@@ -4,10 +4,10 @@ One camera, no cuts, 300 pictures at 30 per second, 1080x1920. The boy comes fro
 import os, sys, re, math, json, random, time, hashlib
 T0 = time.time()
 import numpy as np, bpy
-import blender_kit as kit, style_blocks as sb
 from mathutils import Matrix, Vector, Euler
-HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE); CK = next(p for p in (os.path.join(UP, "ck3"), os.path.join(UP, "checkpoint")) if os.path.exists(os.path.join(p, "looks.py")))
+HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE); CK = os.path.join(UP, "checkpoint")
 CACHE = os.environ.get("DUCKCACHE", os.path.join(UP, "duck_cache")); os.makedirs(CACHE, exist_ok=True); sys.path[:0] = [HERE, CK]
+import kit3d as kit; sb = kit
 a = kit.args(); kit.setup(view="Standard", look=None, bloom=0, motion_blur=0); sc = bpy.context.scene; R = random.Random(7)
 import human, cast, act, looks, cloth, sea, props as pr
 from human import P as PO

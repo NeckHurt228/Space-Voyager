@@ -1,7 +1,7 @@
 """props.py: things in the duck shot: rubber duck, wet cardboard box, container, cargo net, sea, light shafts, and the node trees that place thousands of them."""
 import os, math, random
 import numpy as np, bpy, bmesh
-import blender_kit as kit
+import kit3d as kit
 from mathutils import Matrix, Vector, Euler
 import cast
 from cast import nodes, mix, rng, noise, bump, setp, plain

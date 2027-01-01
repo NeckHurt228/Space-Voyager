@@ -1,7 +1,7 @@
 """cast.py: the two original characters of the army-base story, built on human.py"""
 import os, math, numpy as np, bpy, mh, human as hu
 from human import Human, P, REST, HAND, TX
-import blender_kit as kit
+import kit3d as kit
 def nodes(name): m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; return m, nt, next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
 def tex(nt, img, data=False):
     t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(os.path.join(TX, img), check_existing=True)

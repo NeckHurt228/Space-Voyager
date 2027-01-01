@@ -3,10 +3,10 @@ A shot does  `from base import *`,  builds its set, lets people act with perform
 import os, sys, re, math, json, random, time, hashlib
 T0 = time.time()
 import numpy as np, bpy
-import blender_kit as kit, style_blocks as sb
 from mathutils import Matrix, Vector, Euler
-HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE); CK = next(p for p in (os.path.join(UP, "ck3"), os.path.join(UP, "checkpoint")) if os.path.exists(os.path.join(p, "looks.py")))
+HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE); CK = os.path.join(UP, "checkpoint")
 CACHE = os.environ.get("DUCKCACHE", os.path.join(UP, "duck_cache")); os.makedirs(CACHE, exist_ok=True); sys.path[:0] = [HERE, CK]
+import kit3d as kit; sb = kit
 a = kit.args(); kit.setup(view="Standard", look=None, bloom=0, motion_blur=0); sc = bpy.context.scene; NF = sc.frame_end; SHOT = os.path.basename(sys._getframe(1).f_globals.get("__file__", "shot")).split(".")[0] if False else a.get("name", "shot")
 import human, cast, act, looks, cloth, sea, props as pr
 from human import P as PO

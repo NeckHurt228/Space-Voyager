@@ -1,0 +1,36 @@
+{
+ "name": "duck-raft",
+ "fps": 30,
+ "size": [1080, 1920],
+ "scenes": [
+  {"id": "s1", "file": "s1.py", "pictures": 88, "note": "You fall asleep in a shipping container while playing hide and seek"},
+  {"id": "s2", "file": "s2.py", "pictures": 157, "note": "and wake up in the middle of the ocean. So you bang on the door and scream for your best friend"},
+  {"id": "s3", "file": "s3.py", "pictures": 142, "note": "But a giant wave tips the ship, and your container slides off and crashes into the water", "env": {"DUCKSIM": "sim/fb"}},
+  {"id": "s4", "file": "s4.py", "pictures": 546, "note": "Now there's a hole in the wall ... rubber ducks ... it fits. But the doors burst open, and the container goes down"},
+  {"id": "s6", "file": "s6.py", "pictures": 238, "note": "So you hug a box of ducks, and it shoots you to the top. But the wet boxes fall apart, and ten thousand ducks float away"},
+  {"id": "s7", "file": "s7.py", "pictures": 183, "note": "So you grab the cargo net, swim a circle around them and climb onto your own duck island"},
+  {"id": "s8", "file": "s8.py", "pictures": 240, "note": "But a shark takes a bite, and forty ducks scream in his mouth. He spits them out and swims home"},
+  {"id": "s9", "file": "s9.py", "pictures": 278, "note": "So you pull a broken pallet out of the water: a sail, a duck bed and a duck throne"},
+  {"id": "s10", "file": "s10.py", "pictures": 319, "note": "The wind blows you back into the harbor. Your friend looks for you in a trash can, then it is his turn to hide"}
+ ],
+ "joins": [
+  {"after": "s1", "kind": "whip", "dir": -1},
+  {"after": "s2", "kind": "whip", "dir": 1},
+  {"after": "s3", "kind": "foam", "dir": 1},
+  {"after": "s4", "kind": "deep", "dir": 1},
+  {"after": "s6", "kind": "whip", "dir": 1},
+  {"after": "s7", "kind": "whip", "dir": -1},
+  {"after": "s8", "kind": "whip", "dir": 1},
+  {"after": "s9:59", "kind": "whip", "dir": -1},
+  {"after": "s9:195", "kind": "whip", "dir": 1},
+  {"after": "s9:225", "kind": "whip", "dir": -1},
+  {"after": "s9", "kind": "whip", "dir": 1}
+ ],
+ "end_dark": true,
+ "words": "words_full.json",
+ "voice": "voice/voice-finished.wav",
+ "sounds": "sounds",
+ "sound": "sound.py",
+ "base": "duck-raft-full-v3e.mp4",
+ "work": "../../work/duck-raft"
+}

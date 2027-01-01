@@ -6,9 +6,9 @@ Ry = lambda d: Matrix.Rotation(rad(d), 4, "Y"); Rz = lambda d: Matrix.Rotation(r
 def dome(r): r = np.asarray(r, float) / R0; return H0 * (1 - np.abs(r) ** 2.6) - .14 * np.abs(r) ** 4
 def relax(P, want, it=70, rmax=None):
     """pushes points apart until none overlap"""
-    from scipy.spatial import cKDTree
+    from kit3d import pairs
     for _ in range(it):
-        pr_ = cKDTree(P).query_pairs(want, output_type="ndarray")
+        pr_ = pairs(P, want)
         if len(pr_) == 0: break
         d = P[pr_[:, 0]] - P[pr_[:, 1]]; l = np.linalg.norm(d, axis=1); s = d / np.maximum(l, 1e-5)[:, None] * ((want - l) * .42)[:, None]; np.add.at(P, pr_[:, 0], s); np.add.at(P, pr_[:, 1], -s)
         if rmax: r = np.linalg.norm(P, axis=1); P *= np.minimum(1, rmax / np.maximum(r, 1e-6))[:, None]

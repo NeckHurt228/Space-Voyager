@@ -7,7 +7,7 @@ import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 from concurrent.futures import ProcessPoolExecutor
 OUT = sys.argv[1] if len(sys.argv) > 1 else "surfaces"; HERE = os.path.dirname(os.path.abspath(__file__))
-FD = next((p for p in (os.environ.get("KITFONTS", ""), os.path.join(HERE, "..", "..", ".claude/skills/blender-shots/fonts"), "/tmp/claude-0/s/300322846217/scratchpad/blenderkit/Blender Kit/.claude/skills/blender-shots/fonts") if p and os.path.isdir(p)), None)
+FD = os.environ.get("KITFONTS") or os.path.join(HERE, "..", "fonts")
 def font(n, s):
     try: return ImageFont.truetype(os.path.join(FD, n), int(s))
     except Exception: return ImageFont.load_default(int(s))

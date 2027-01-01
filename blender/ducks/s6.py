@@ -1,7 +1,7 @@
 """s6.py, 0:31.1 to 0:39.0: "So you hug a box of ducks, and it shoots you to the top like a rocket. But the wet boxes fall apart, and ten thousand ducks float away from you." - 238 pictures
 This is the preview scene (scene_ducks.py) on the timing of the real voice: same picture, new clock."""
 import os, sys, types
-HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE); sys.path.insert(0, HERE); os.environ["DUCKCACHE"] = os.path.join(UP, "duck_cache", "s6"); os.makedirs(os.environ["DUCKCACHE"], exist_ok=True)
+HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE); sys.path.insert(0, HERE); os.environ["DUCKCACHE"] = os.path.join(os.environ.get("DUCKCACHE", os.path.join(UP, "duck_cache")), "s6"); os.makedirs(os.environ["DUCKCACHE"], exist_ok=True)
 def swap(t, *pairs):
     for x, y in pairs: assert x in t, x[:70]; t = t.replace(x, y)
     return t

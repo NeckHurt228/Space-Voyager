@@ -1,7 +1,7 @@
 """models.py: everything that is built for the full duck story: cut-open container, cargo, hammock, ship, harbor, crane, trash can, shark, raft parts."""
 import math, os, random
 import numpy as np, bpy
-import blender_kit as kit, props as pr, cast
+import kit3d as kit, props as pr, cast
 from cast import nodes, mix, rng, noise, bump, setp, plain
 from mathutils import Matrix, Vector, Euler
 rad = math.radians

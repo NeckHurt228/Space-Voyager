@@ -6,3 +6,10 @@ reports/*
 !reports/history.csv
 __pycache__/
 blender/duck_cache/
+# 3D films: everything heavy, and recordings whose licence does not allow sharing
+/work/
+films/*/work/
+films/*/sounds/
+films/*/*.wav
+films/*/*.mp3
+films/*/*.mp4

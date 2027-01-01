@@ -3,8 +3,7 @@
 import os, math, random
 import numpy as np
 import bpy, bmesh
-import blender_kit as kit
-import style_blocks as sb
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import kit3d as kit; sb = kit
 from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__)); a = kit.args(); random.seed(4)
 view = a.get("cam", "main"); FLAG = a.get("rt", "1")
@@ -148,7 +147,7 @@ card = m_card(); tape = m_plain("Tape", "#D9C08A", .35, coat=.3); bx = emp((.0, 
 for s_ in (-1, 1): box((0, s_ * D_, H_), (W_, .005, H_), card, par=bx, bev=.002); box((s_ * W_, 0, H_), (.005, D_, H_), card, par=bx, bev=.002)
 for (c_, h_, rx_, ry_) in (((0, -D_ - .062, 2 * H_ + .035), (W_, .075, .004), 32, 0), ((0, D_ + .05, 2 * H_ + .055), (W_, .075, .004), -48, 0), ((-W_ - .06, 0, 2 * H_ + .03), (.07, D_, .004), 0, -28), ((W_ + .05, 0, 2 * H_ + .05), (.07, D_, .004), 0, 45)): box(c_, h_, card, par=bx, rx=rx_, ry=ry_, bev=.002)
 box((0, 0, .30), (W_ - .01, D_ - .01, .005), m_plain("Dark", "#2A1B0E", .95), par=bx, bev=0); box((.20, -D_ - .006, H_ - .02), (.024, .0015, H_ - .03), tape, par=bx, bev=0)
-CF = "/usr/share/fonts/opentype/comic-neue/ComicNeue-Bold.otf"; CF = a.get("cfont", CF)
+CF = a.get("cfont", "BebasNeue-Regular")
 label("ARMY", (-.045, -D_ - .008, .355), .145, "#1E2A6B", CF, par=bx, ry=-4); label("BAZE", (-.035, -D_ - .008, .232), .145, "#C41E1E", CF, par=bx, ry=3); label("TOP SEKRIT", (-.04, -D_ - .008, .138), .052, "#1E2A6B", CF, par=bx, ry=-2)
 cyl((-.12, -.02, .44), (-.34, -.10, .66), .036, card, bx); cyl((.17, .05, .30), (.19, .08, .98), .008, m_wood("Stick", "#7A5530", "#B08A5A", "Z"), bx)
 fl = bpy.data.meshes.new("Flag"); g_ = 18; fv = [(-.30 * i / g_, .016 * math.sin(i * .75) * (i / g_), -.19 * j / 10 - .02 * math.sin(i * .5)) for i in range(g_ + 1) for j in range(11)]; fl.from_pydata(fv, [], [(i * 11 + j, i * 11 + j + 1, (i + 1) * 11 + j + 1, (i + 1) * 11 + j) for i in range(g_) for j in range(10)]); fo = bpy.data.objects.new("Flag", fl); sc.collection.objects.link(fo); fo.location = (.187, .075, .97); fo.parent = bx; fl.materials.append(m_cloth("FlagM", "#F5F1E6", 700)); [setattr(p_, "use_smooth", True) for p_ in fl.polygons]
