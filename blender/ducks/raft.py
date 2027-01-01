@@ -74,5 +74,5 @@ def crowned(B, KING, on, where):
     """the little king duck on his head"""
     def m(f):
         if not on(f): return Tr(0, 0, -30)
-        D, X_ = B.solve(B.Q[f]); hd = where(f) @ Matrix.Translation(Vector(X_["head"].tolist())) @ Matrix(D["head"].tolist()).to_4x4(); return hd @ Tr(0, -.02, B.height - float(B.h["head"][2]) + .055) @ Rz(-90)
+        D, X_ = B.solve(B.Q[f]); hd = where(f) @ Matrix.Translation(Vector(X_["head"].tolist())) @ Matrix(D["head"].tolist()).to_4x4(); return hd @ Tr(0, -.068, B.height - float(B.h["head"][2]) + .022) @ Rx(6) @ Rz(-90)          # deep in the hair, over the middle of the skull: seen from the side it floated behind his head
     move(KING, m); KING.scale = [.185] * 3
