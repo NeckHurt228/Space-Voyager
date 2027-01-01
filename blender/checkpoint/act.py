@@ -39,6 +39,9 @@ def play(H, moves, F, off=0, nout=None, blinks=(), seed=0., life=1., fixed=(), f
     """fixed = [(object, bone, rest place, turn)] things carried by a bone; fix(q, f) may change a pose (e.g. a hand on a prop)"""
     names, Q = poses(moves, F, blinks, seed, life); H.used = set(names)
     for o, *_ in fixed: o.animation_data_clear()
-    for f in range(1 + off, off + (nout or F) + 1):
-        q = Q[f - 1]; q = fix(q, f) if fix else q; H.apply(q, f - off)
+    span = range(1 + off, off + (nout or F) + 1)
+    if hasattr(H, "settle"): Q = Q[:off] + H.settle([fix(Q[f - 1], f) if fix else Q[f - 1] for f in span])
+    elif fix: Q = Q[:off] + [fix(Q[f - 1], f) for f in span]
+    for f in span:
+        q = Q[f - 1]; H.apply(q, f - off)
         for o, bone, rest, turn in fixed: H.place(o, bone, rest, turn); o.keyframe_insert("location", frame=f - off); o.keyframe_insert("rotation_euler", frame=f - off)

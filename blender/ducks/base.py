@@ -96,7 +96,7 @@ def fly(fn, lens=30, jolt=()):
         return e, t, r
     def rot(f): e, t, r = at(f); return e, (Vector(t) - Vector(e)).to_track_quat("-Z", "Y") @ Euler((0, 0, rad(r))).to_quaternion()
     for f in range(1, NF + 1):
-        e, q = rot(f); q = q if prev is None or q.dot(prev) > 0 else -q; prev = q; cam.location, cam.rotation_quaternion = e, q; cam.keyframe_insert("location", frame=f); cam.keyframe_insert("rotation_quaternion", frame=f)
+        e, q = rot(f); human.EXTRA.setdefault("cam", {})[f] = (e, [list(q @ Vector(v)) for v in ((0, 0, -1), (1, 0, 0), (0, 1, 0))], th * asp, th); q = q if prev is None or q.dot(prev) > 0 else -q; prev = q; cam.location, cam.rotation_quaternion = e, q; cam.keyframe_insert("location", frame=f); cam.keyframe_insert("rotation_quaternion", frame=f)
     hold(cam); CAM.update(ob=cam, at=at, axes=lambda f: (lambda e, q: (e, *(np.array(q @ Vector(v)) for v in ((0, 0, -1), (1, 0, 0), (0, 1, 0))), th * asp, th))(*rot(f))); return cam
 
 
@@ -166,27 +166,34 @@ def perform(H, beats, fix=None, blinks=(), seed=0., life=1., cloth_on=True, fold
     A person may jump between beats, so every beat ends under a whip or a wipe. fix(q, f) can put a hand on something."""
     names = sorted({n for b in beats for m in b[2] for n in m[2].get("face", {})}); H.used = set(names) | {"eyeBlinkLeft", "eyeBlinkRight"}
     for o, *_ in H.fixed: o.animation_data_clear()
-    H.root.rotation_mode = "XYZ"; prev = None; H.Q = {}
+    H.root.rotation_mode = "XYZ"; prev = None; H.Q = {}; human.EXTRA.setdefault("beats", {})[H.name] = [(b[0], b[1]) for b in beats]
     for i, (s, e, mv, place) in enumerate(beats):
         for sd in "LR": mv = [(m0, d, SPOTS.get(tuple(p.get("h" + sd, ())), lambda H_, p_, s_: p_)(H, p, sd)) for m0, d, p in mv]
         mv = [(m0, d, {**p, "face": {**{n: 0. for n in names}, **p.get("face", {})}}) for m0, d, p in mv]; _, Q = act.poses(mv, e - s + 1, [b - s + 1 for b in blinks if s <= b <= e], seed + i * 3.1, life)
+        mat = lambda m: m if isinstance(m, Matrix) else Matrix.LocRotScale(Vector(np.asarray(m[0], float).tolist()), Euler([rad(v) for v in m[1]]), None); W_ = [mat(place(f)) for f in range(s, e + 1)]
+        if fix:
+            for f in range(s, e + 1): H.M = W_[f - s]; Q[f - s] = fix(Q[f - s], f)
+        if a.get("settle", "1") == "1": Q = H.settle(Q, keep={sd: [f - s for f in getattr(H, "holds", {}).get(sd, ())] for sd in "LR"}); print("KIT arms put right in pictures", {sd: len(v) for sd, v in H.fixed_.items()}, "of", len(Q))
         for f in range(s, e + 1):
-            m = place(f)
-            if not isinstance(m, Matrix): m = Matrix.LocRotScale(Vector(np.asarray(m[0], float).tolist()), Euler([rad(v) for v in m[1]]), None)
+            m = W_[f - s]
             l, r, _ = m.decompose(); prev = r.to_euler("XYZ", prev) if prev else r.to_euler("XYZ"); H.root.location, H.root.rotation_euler = l, prev; H.root.keyframe_insert("location", frame=f); H.root.keyframe_insert("rotation_euler", frame=f); H.M = m
-            q = Q[f - s]; q = fix(q, f) if fix else q; H.Q[f] = q; H.apply(q, f)
+            q = Q[f - s]; H.Q[f] = q; H.apply(q, f)
             for o, bone, rest, turn in H.fixed: H.place(o, bone, rest, turn); o.keyframe_insert("location", frame=f); o.keyframe_insert("rotation_euler", frame=f)
     hold(H.root)
     if cloth_on and a.get("cloth", "1") != "0": H.ob["cloth"] = cloth.dress(H, "outfit_male_casualsuit04", 0, range(1, NF + 1), os.path.join(CACHE, folder), **getattr(H, "cloth_kw", {}))          # H.cloth_kw = dict(ease=.0105): more room, for fast turns where skin comes through the collar
 def local(H, p): return np.array(H.M.inverted() @ Vector(np.asarray(p, float).tolist()))          # a place in the world, seen from the person
-def callout(H, q, k=1., gap=.074):
-    """both hands around the mouth, like calling somebody from far away. The hands follow the head"""
+def handmix(H, q, sd, wrist, turn, curl, k):
+    """k = 0: the hand of this pose, 1: this hand (place of the wrist, turn, fingers) exactly, in between: on the way there"""
+    if k <= .001: return q
+    w, r = H.handof(q, sd); k = min(1., k); return H.handat(q, sd, lerp(w, np.asarray(wrist, float), k), r @ human.partrot(r.T @ turn, k), lerp(np.array(q["g" + sd], float), np.array(curl, float), k))
+def callout(H, q, k=1., gap=.072):
+    """both hands make a funnel in front of the mouth, like calling somebody from far away: the heels beside the corners of the mouth, fingers forward, mouth and eyes free. The hands follow the head"""
     if k <= .01: return q
-    q0 = {x: q[x] for x in ("hL", "hR", "fL", "fR", "mL", "mR", "eL", "eR", "gL", "gR")}; q = dict(q); D, X = H.solve(q); ch, hd = D["spine01"], D["head"]; eye = (H.h["eye.L"] + H.h["eye.R"]) / 2; mouth = eye + np.array([0, -.022, -.066])
+    D, X = H.solve(q); hd = D["head"]; eye = (H.h["eye.L"] + H.h["eye.R"]) / 2; mouth = eye + np.array([0, -.022, -.066]); q = dict(q)
     for sd, sg in (("L", 1), ("R", -1)):
-        lo = lambda v: (lambda w: (float(w[0]) * sg, -float(w[1]), float(w[2])))(ch.T @ hd @ np.array(v, float)); q["f" + sd] = lo((sg * .30, -.50, .81)); q["m" + sd] = lo((-sg * .93, .12, .25)); q["e" + sd] = (1, .1, -.45); q["g" + sd] = (.10, .06, .07, .09, .12, .0)
-    D, X = H.solve(q); at = lambda sg: X["head"] + D["head"] @ (mouth + np.array([sg * gap, -.045, -.010]) - H.h["head"]); q = H.grab(H.grab(q, "L", at(1), .075), "R", at(-1), .075)
-    return {**q, **{x: tuple(lerp(np.array(v, float), np.array(q[x], float), min(1., k)).tolist()) for x, v in q0.items()}}
+        g = H.L[sd]; T = human.frame(hd @ np.array([sg * .10, -.55, .83]), hd @ np.array([-sg * .95, -.05, .35])) @ human.frame(g["f"], g["m"]).T; q["e" + sd] = tuple(lerp(np.array(q["e" + sd], float), np.array((.4, .1, -1.)), min(1., k)).tolist())
+        q = handmix(H, q, sd, X["head"] + hd @ (mouth + np.array([sg * gap, -.052, -.026]) - H.h["head"]) - T @ g["f"] * .075 * H.scale, T, (.2, .08, .10, .12, .15, .05), k)
+    return q
 def fit_light(*people, fill=.55, rim=1.5):
     al = [o for H in people for o in H.ob.values()]; looks.castlight(al, [o for H in people for k, o in H.ob.items() if k.split("_")[0] in ("body", "eyes", "teeth", "tongue", "eyebrows", "eyelashes")], fill=fill, rim=rim)
 
