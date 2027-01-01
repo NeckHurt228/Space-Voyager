@@ -442,6 +442,7 @@ def c_speed(o):
     """three real pictures of the duck film: harbor, two people, cloth"""
     o.film = os.path.join(ENG, "ducks"); os.environ["STORY3D_WORK"] = os.path.join(DATA, "speed"); f = film(o); T = []
     for k in ([o.samples] if o.samples else [1, 16]):
+        if T and T[0][2] > 5: print("  16 samples are left out: without a fast graphics card they would take many times as long. To see them anyway: speed --samples 16"); break
         t = time.time(); ok, b, e = run(f, "s1", os.path.join(f.work, f"samples{k}"), [30, 45, 60, 75, 88], tag=f"v{k}_", extra=["--again"], samples=k)
         if not ok: stop("the test scene did not work:\n" + why(f, "s1", f"v{k}_"))
         s = sum(e[1:]) / len(e[1:]); T.append((k, b, s)); print(f"  {k} sample{'s' * (k > 1)} per point: scene built in {b:.0f} s, then {s:.1f} s per picture at {f.size[0]}x{f.size[1]}")
@@ -468,4 +469,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(prog="story3d.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("command", choices=sorted(k[2:] for k in globals() if k.startswith("c_"))); p.add_argument("what", nargs="*"); p.add_argument("--film"); p.add_argument("--arg", action="append", default=[], help="name=value for the scene program"); p.add_argument("--set", action="append", default=[], help="doctor: blender=PATH, ffmpeg=PATH or data=FOLDER")
     p.add_argument("--size", type=lambda t: tuple(int(v) for v in t.lower().split("x"))); p.add_argument("--samples", type=int); p.add_argument("--lanes", type=int, default=1, help="scenes at the same time"); p.add_argument("--step", type=int, help="where: pictures between two on the sheet, clothes: test every n-th, draft: render every n-th"); p.add_argument("--width", type=int, default=420, help="width of one picture on a sheet")
     p.add_argument("--crop", type=lambda t: [float(v) for v in t.split(",")], help="left,top,right,bottom in parts of the picture, for example .3,.4,.7,.6"); p.add_argument("--alone", action="store_true", help="stills: without the old pictures"); p.add_argument("--anyway", action="store_true", help="fix: put it in although the neighbours differ"); o = p.parse_intermixed_args(); o.step3 = o.step or 3; o.step = o.step or (6 if o.command == "clothes" else 3)
+    sys.stdout.reconfigure(line_buffering=True, errors="replace")          # progress is readable at once, also in the background
     import multiprocessing; multiprocessing.set_start_method("spawn"); globals()["c_" + o.command](o)          # spawn is what Windows does: the same way everywhere, so it is tested everywhere
