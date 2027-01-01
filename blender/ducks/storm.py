@@ -3,7 +3,7 @@ python3 storm.py setup out.txt cargo.json [key=value ...]   writes the input of 
 python3 storm.py look folder out.jpg [pictures]             quick look at the simulated water without Blender"""
 import math, json, sys, os, struct
 import numpy as np
-rad = math.radians; WL = -6.9; HIT, S0, EDGE = 33, 64, 93; NF = 142; LEE = 2.4           # wave at the hull, box starts to slide, middle of the box over the edge
+rad = math.radians; WL = -6.9; HIT, S0, EDGE = 33, 64, 93; NF = 142; LEE = 3.6           # wave at the hull, box starts to slide, middle of the box over the edge
 # LEE = how high the sea stands beside the ship when the container falls (metres above sea level)
 def sm(p, q, x): u = min(1., max(0., (x - p) / (q - p))); return u * u * (3 - 2 * u)
 def path(keys, f):
@@ -42,7 +42,7 @@ def floating(d):
         H.append(lv)
     H = np.array(H); k = np.array([1, 2, 3, 2, 1.]) / 9; P = np.pad(H, ((2, 2), (0, 0)), "edge"); H = sum(P[i:len(H) + i] * k[i] for i in range(5)); dt = 1 / 240.; p, v, a, w = fall(ti).copy(), np.array([v0[0] * .75, 0, vi]), roll(EDGE) + 62. * ti, 62.; f = FI; out = dict(f=[FI], p=[p.tolist()], a=[a]); n = 0
     while f < NF + 3:
-        hl, hr = [np.interp(f, fr, H[:, i]) for i in (0, 1)]; hz = (hl + hr) / 2; hz1 = sum(np.interp(f + 1, fr, H[:, i]) for i in (0, 1)) / 2; vh = (hz1 - hz) * 30; sub = np.clip((hz - (p[2] - 1.5)) / 3., 0, 1); m, full = 9., 49.; az = (-9.81 * m + 9.81 * full * 1.025 * sub - 26. * sub * (v[2] - vh) - 3.5 * sub * (v[2] - vh) * abs(v[2] - vh)) / (m + 22. * sub); ax = -1.1 * sub * (v[0] - 1.6); tgt = -math.degrees(math.atan2(hr - hl, 8.6)) * .8; aw = sub * (16. * (tgt + 3 - a) - 3.2 * w)
+        hl, hr = [np.interp(f, fr, H[:, i]) for i in (0, 1)]; hz = (hl + hr) / 2; hz1 = sum(np.interp(f + 1, fr, H[:, i]) for i in (0, 1)) / 2; vh = (hz1 - hz) * 30; sub = np.clip((hz - (p[2] - 1.5)) / 3., 0, 1); m, full = 12., 52.; az = (-9.81 * m + 9.81 * full * 1.025 * sub - 48. * sub * (v[2] - vh) - 8. * sub * (v[2] - vh) * abs(v[2] - vh)) / (m + 22. * sub); ax = -1.1 * sub * (v[0] - 1.6); tgt = -math.degrees(math.atan2(hr - hl, 8.6)) * .8; aw = max(sub, .25) * (16. * (tgt + 3 - a) - 9. * w)
         v += np.array([ax, 0, az]) * dt; p += v * dt; w += aw * dt; a += w * dt; f += dt * 30; n += 1
         if n % 8 == 0: out["f"].append(f); out["p"].append(p.tolist()); out["a"].append(a)
     json.dump({k: np.round(v, 4).tolist() for k, v in out.items()}, open(FLOAT, "w")); return H, fr, out
@@ -76,7 +76,7 @@ def spline(keys, f):
     m0, m1 = tan(i) * h, tan(i + 1) * h; return V[i] * (2 * u ** 3 - 3 * u * u + 1) + m0 * (u ** 3 - 2 * u * u + u) + V[i + 1] * (3 * u * u - 2 * u ** 3) + m1 * (u ** 3 - u * u)
 # the camera: place, aim, roll in degrees. From picture 92 on it looks at the container
 _bc = lambda f: tuple((boxm(f) @ np.array([0, 0, 1.3, 1]))[:3])
-CK = [(1, (5, -35, -.6, -20, 14, 3.6, 0)), (18, (4.5, -35, -.8, -17.5, 6, 3.4, -2)), (36, (2, -34.5, .6, -4.8, 0, 2.6, 4)), (58, (4.5, -30, 5.2, 2.4, 0, 1.4, 7)), (76, (10, -24, 7.6, 6.8, 0, -.4, 6)), (92, (15.5, -18, 7.4, 11, 0, -2.8, 2)), (106, (18.6, -13.5, 6.2, *_bc(106), -2)), (124, (19.6, -12.0, 4.6, *_bc(124), 0)), (142, (_bc(142)[0] - .5, -11.6, 2.4, *_bc(142), 1))]
+CK = [(1, (5, -35, -.6, -20, 14, 3.6, 0)), (18, (4.5, -35, -.8, -17.5, 6, 3.4, -2)), (36, (2, -34.5, .6, -4.8, 0, 2.6, 4)), (50, (7.5, -33.5, 5.0, 0, 0, 2.2, 6)), (62, (16, -29, 9.0, 4.2, 0, 1.6, 6)), (76, (22, -23, 11.0, 7.6, 0, 0., 4)), (92, (24, -18, 10.0, 11.6, 0, -1.8, 2)), (106, (23.2, -15, 8.4, *_bc(106), -1)), (124, (22.6, -13.5, 7.0, *_bc(124), 0)), (142, (_bc(142)[0] + .2, -12.4, 5.0, *_bc(142), 1))]
 def look(job):
     """a rough picture of one simulated moment from the film camera: water by light and foam, ship and box in flat colours"""
     from PIL import Image, ImageDraw
@@ -85,7 +85,7 @@ def look(job):
         d = P - e; z = d @ fw; x = (W / 2 + foc * (d @ ri) / np.maximum(z, .1)); y = (H / 2 - foc * (d @ up) / np.maximum(z, .1)); ok = (z > .5) & (x >= 0) & (x < W - s) & (y >= 0) & (y < H - s)
         for a in range(s):
             for b in range(s): k = (y[ok].astype(int) + b) * W + x[ok].astype(int) + a; o = np.argsort(-z[ok]); k, zz, cc = k[o], z[ok][o], C[ok][o]; m = zz < zb[k]; im[k[m]] = cc[m]; zb[k[m]] = np.minimum(zb[k[m]], zz[m])
-    V, A, F, D = read(fn); c = V[F]; n = np.cross(c[:, 2] - c[:, 0], c[:, 3] - c[:, 1]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; ctr = c.mean(1); d = ctr - e; z = d @ fw; vis = (z > .5) & (np.abs(d @ ri) < z * .36) & (np.abs(d @ up) < z * .63); c, n, z, At = c[vis], n[vis], z[vis], A[F[vis]].mean(1); size = np.linalg.norm(c[:, 2] - c[:, 0], axis=1) * foc / z; li = np.clip(n @ np.array((-.35, -.45, .82)), 0, 1)[:, None]; thin = np.clip(1.15 - At[:, 1:2] * 1.6, 0, 1); col = (np.array((16, 62, 92)) * (1 - thin) + np.array((48, 160, 165)) * thin) * (.45 + .75 * li); fo = np.clip(At[:, :1] * 1.5 - .15, 0, 1); col = col * (1 - fo) + np.array((232, 240, 244)) * (.55 + .45 * li) * fo
+    V, A, F, D = read(fn); c = V[F]; n = np.cross(c[:, 2] - c[:, 0], c[:, 3] - c[:, 1]); Bi = np.linalg.inv(boxm(f)); qb = c.mean(1) @ Bi[:3, :3].T + Bi[:3, 3]; cut = ((np.abs(qb - (0, 0, 1.3)) < (3.0, 1.25, 1.35)).all(1) | (A[F][:, :, 1].mean(1) < float(os.environ.get("THIN", 0)))); c, n, F = c[~cut], n[~cut], F[~cut]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; ctr = c.mean(1); d = ctr - e; z = d @ fw; vis = (z > .5) & (np.abs(d @ ri) < z * .36) & (np.abs(d @ up) < z * .63); c, n, z, At = c[vis], n[vis], z[vis], A[F[vis]].mean(1); size = np.linalg.norm(c[:, 2] - c[:, 0], axis=1) * foc / z; li = np.clip(n @ np.array((-.35, -.45, .82)), 0, 1)[:, None]; thin = np.clip(1.15 - At[:, 1:2] * 1.6, 0, 1); col = (np.array((16, 62, 92)) * (1 - thin) + np.array((48, 160, 165)) * thin) * (.45 + .75 * li); fo = np.clip(At[:, :1] * 1.5 - .15, 0, 1); col = col * (1 - fo) + np.array((232, 240, 244)) * (.55 + .45 * li) * fo
     for lo, hi in ((0, 2), (2, 5), (5, 11), (11, 24), (24, 70)):
         m = (size > lo) & (size <= hi)
         if m.any(): g = (np.arange(hi) + .5) / hi; u, v = [q.ravel() for q in np.meshgrid(g, g)]; w = np.stack([(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v]); put(np.einsum("nkc,ks->nsc", c[m], w).reshape(-1, 3), np.repeat(col[m], hi * hi, 0), 2)
