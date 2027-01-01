@@ -119,8 +119,9 @@ class Reader:
     """hands out raw pictures of the film one after the other, no matter where they lie"""
     def __init__(s, film, W, H): s.film, s.W, s.H, s.p, s.key = film, W, H, None, None
     def stream(s, file, g0, off):
+        """reads on from picture off. It jumps to half a picture before it: exactly on it, rounding sometimes skips one and the whole stretch is a picture late"""
         if s.key != (file, g0):
-            s.close(); s.p = subprocess.Popen([FFMPEG, "-v", "error", "-ss", f"{(off - 1) / s.film.fps:.4f}", "-i", file, "-vf", f"scale={s.W}:{s.H}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            s.close(); s.p = subprocess.Popen([FFMPEG, "-v", "error", "-ss", f"{max(0, off - 1.5) / s.film.fps:.5f}", "-i", file, "-vf", f"scale={s.W}:{s.H}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         b = s.p.stdout.read(s.W * s.H * 3); s.key = (file, g0 + 1); return np.frombuffer(b, "u1").reshape(s.H, s.W, 3) if len(b) == s.W * s.H * 3 else None
     def raw(s, g, kind):
         i, f = s.film.scene(g)
@@ -152,8 +153,11 @@ def frame(film, im, nxt, g, captions=True):
     b = Image.fromarray(im).convert("RGBA"); caption(b, (g - 1) / film.fps, film.words, FONT); return np.asarray(b.convert("RGB"))
 
 
-def encoder(out, W, H, fps, crf=15, preset="medium"):
-    return subprocess.Popen([FFMPEG, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-crf", str(crf), "-preset", preset, "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
+def encoder(out, W, H, fps, draft=False):
+    """every piece is written with the settings of the finished file, so that the pieces only have to be joined: no second loss of quality, and a repair does not pack the whole film again.
+    At most 16 Mb/s and level 4.1: with more, a phone stopped playing the sound after 54 seconds"""
+    q = ["-crf", "20", "-preset", "veryfast"] if draft else ["-crf", "17", "-preset", "slow", "-maxrate", "15500k", "-bufsize", "8M", "-x264-params", "vbv-init=0.5", "-profile:v", "high", "-level:v", "4.1" if W * H <= 1080 * 1920 else "5.2", "-g", str(fps * 2)]
+    return subprocess.Popen([FFMPEG, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-c:v", "libx264", *q, "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-video_track_timescale", str(fps * 512), "-movflags", "+faststart", out], stdin=subprocess.PIPE)
 
 
 def build(film, lo, hi, out, size=None, draft=False, workers=None):
@@ -177,7 +181,7 @@ def build(film, lo, hi, out, size=None, draft=False, workers=None):
         if k == "base": return im.tobytes()
         if draft: b = Image.fromarray(im).convert("RGBA"); caption(b, (g - 1) / film.fps, film.words, FONT); return np.asarray(b.convert("RGB")).tobytes()
         return frame(film, im, nx, g).tobytes()
-    part = out[:-4] + ".part.mp4"; wr = encoder(part, W, H, film.fps, 15 if W >= 1080 else 20, "veryfast" if draft else "medium"); it = pictures(); cur = next(it); workers = workers or min(8, max(2, os.cpu_count() or 4))
+    part = out[:-4] + ".part.mp4"; wr = encoder(part, W, H, film.fps, draft); it = pictures(); cur = next(it); workers = workers or min(8, max(2, os.cpu_count() or 4))
     with ThreadPoolExecutor(workers) as ex:
         while cur and cur[0] <= hi:
             job = []

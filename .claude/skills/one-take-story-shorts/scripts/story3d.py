@@ -305,7 +305,7 @@ def c_film(o):
         j = subprocess.run([FF, "-nostats", "-hide_banner", "-i", a, "-vn", "-af", "loudnorm=I=-14:TP=-1.5:LRA=9:print_format=json", "-f", "null", "-"], capture_output=True, text=True, errors="replace").stderr; q = json.loads(j[j.rindex("{"):j.rindex("}") + 1])
         quiet = not math.isfinite(float(q["input_i"])); af = "" if quiet else f"loudnorm=I=-14:TP=-1.5:LRA=9:measured_I={q['input_i']}:measured_TP={q['input_tp']}:measured_LRA={q['input_lra']}:measured_thresh={q['input_thresh']}:offset={q['target_offset']}:linear=true,"; subprocess.run([FF, "-v", "error", "-y", "-i", a, "-vn", "-af", af + f"aresample=48000,asetpts=N/SR/TB,apad,atrim=0:{T:.6f}", "-c:a", "pcm_s16le", s], check=True)
     out = os.path.join(f.work, f.name + ".mp4"); part = out[:-4] + ".part.mp4"
-    subprocess.run([FF, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", t, *(["-i", s, "-map", "0:v", "-map", "1:a"] if a else []), "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-maxrate", "16M", "-bufsize", "16M", "-profile:v", "high", "-level:v", "4.1", "-g", "60", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", *(["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"] if a else []), "-movflags", "+faststart", part], check=True)
+    subprocess.run([FF, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", t, *(["-i", s, "-map", "0:v", "-map", "1:a"] if a else []), "-c:v", "copy", *(["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"] if a else []), "-movflags", "+faststart", part], check=True)
     if os.path.exists(out): os.replace(out, out[:-4] + "-before.mp4")
     os.replace(part, out); print(f"film in {span(time.time() - T0)}: {out}   {os.path.getsize(out) / 1e6:.0f} MB, {T:.1f} s, {f.size[0]}x{f.size[1]}" + ("" if a else "   WITHOUT SOUND") + "\nNext: check, then look at the pictures around every repair")
 
@@ -330,10 +330,11 @@ def c_check(o):
     still = [g for g in D if D[g] < .05 and g < f.total - 5]; jump = [g for g in D if not near(g) and D[g] > 3 * max(D.get(g - 1, 99), D.get(g + 1, 99), 2)]
     if still: bad.append("repeated pictures at " + ", ".join(map(name, still[:12])))
     if jump: bad.append("sudden jumps at " + ", ".join(f"{name(g)} ({D[g]:.0f})" for g in jump[:12]) + "   (fine only if something really bangs there)")
-    t = subprocess.run([FF, "-nostats", "-hide_banner", "-i", p, "-map", "0:a?", "-af", "ebur128=peak=true,silencedetect=n=-50dB:d=.25", "-f", "null", "-"], capture_output=True, text=True, errors="replace").stderr; I, P = re.findall(r"I:\s+(-?[\d.]+) LUFS", t), re.findall(r"Peak:\s+(-?[\d.]+) dBFS", t); q = re.findall(r"silence_start: (-?[\d.]+)", t); q = [v for v in q if float(v) < N / f.fps - .5]
-    if not I: bad.append("no sound")
+    t = subprocess.run([FF, "-nostats", "-hide_banner", "-i", p, "-map", "0:a?", "-af", "ebur128=peak=true,silencedetect=n=-50dB:d=0.25", "-f", "null", "-"], capture_output=True, text=True, errors="replace").stderr; I, P = re.findall(r"I:\s+(-?[\d.]+) LUFS", t), re.findall(r"Peak:\s+(-?[\d.]+) dBFS", t); q = re.findall(r"silence_start: (-?[\d.]+)", t); q = [v for v in q if float(v) < N / f.fps - .5]
+    if not I: bad.append("no sound" if "Audio:" not in t else "the sound could not be measured: " + t.strip().split("\n")[-1][:200])
     elif not -16 < float(I[-1]) < -12.5: bad.append(f"loudness {I[-1]} LUFS, wanted about -14")
     if q: bad.append("silence at " + ", ".join(clock(float(v)) for v in q[:8]))
+    rate = os.path.getsize(p) * 8e-6 / max(.1, N / f.fps); rate > 18 and bad.append(f"{rate:.0f} Mb/s, wanted at most 16: some phones lose the sound")
     if f.words: late = [w[1] for w in f.words if w[0] > f.total / f.fps]; late and bad.append("captions after the end: " + " ".join(late))
     print(f"{p}\n  {N} pictures, {W}x{H}, {N / f.fps:.1f} s, {os.path.getsize(p) / 1e6:.0f} MB, brightness {min(M.values()):.0f} to {max(M.values()):.0f}" + (f", {I[-1]} LUFS, peak {P[-1]} dBFS" if I else "") + ("".join("\n  PROBLEM: " + v for v in bad) if bad else "\n  all checks fine. These checks cannot see whether a hand or a face looks wrong: look at the pictures too")); sys.exit(bool(bad))
 
