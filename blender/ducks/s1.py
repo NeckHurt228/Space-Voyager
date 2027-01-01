@@ -7,7 +7,7 @@ md.crane((-13.5, 17, 0)); md.crane((13, 24, 0), "#D9722B"); r_ = random.Random(5
 for i, x in enumerate((-13.4, -6.7, 0, 6.7, 13.4)):
     for j in range(2):
         for z in range((3, 2, 2, 3, 2)[i]): md.freight((x + r_.uniform(-.1, .1), 7.6 + 2.75 * j, 2.68 * z), md.COLS[(i * 3 + z * 5 + j * 2) % 8])
-md.trashcan((-4.0, 1.75, 0)); WX = -5.5; md.freight((WX - 2.99, .40, 0), "#C2452D", 180);          # WX = the end wall of a second container, 2.4 m to the left of yours
+md.trashcan((-3.72, 2.25, 0)); WX = -4.60; md.freight((WX - 2.99, .40, 0), "#C2452D", 180);          # WX = the end wall of a second container, 1.5 m to the left of yours
 md.bollard((-7.4, -2.2, 0))
 # ---- he sleeps in the cargo net
 B = boy(0.); snore = lambda f: math.sin(f * .16)
@@ -28,13 +28,13 @@ def onwall(q, k):
         g = P.L[sd]; fi = inv[:3, :3] @ human.nrm(np.array((0, -sg * .84, .54))); T = human.frame(fi, inv[:3, :3] @ np.array((-1., 0, 0))) @ human.frame(g["f"], g["m"]).T; c = inv[:3, :3] @ np.array((WX + .022, WALL[1] + sg * .030, z)) + inv[:3, 3]
         q = handmix(P, q, sd, c - fi * .080 * P.scale, T, (-.7, -.14, -.12, -.10, -.04, .2), k)
     return q
-perform(P, [(1, NF, [(1, 0, cnt)] + [x for c in COUNT for x in ((c - 1, 3, nod), (c + 5, 4, cnt))] + [(TURN[0], 12, call), (TURN[1] + 3, 5, call2), (TURN[1] + 12, 5, call)], lambda f: (lerp(np.array((*WALL, .09 * math.sin(math.pi * sm(*TURN, f)))), np.array((-4.72, -.62, 0)), sm(*TURN, f)), (0, 0, lerp(-86, 8, sm(*TURN, f)))))], fix=lambda q, f: callout(P, onwall(q, 1 - sm(TURN[0], TURN[0] + 7, f)), sm(TURN[0] + 6, TURN[1] + 2, f)), seed=4, blinks=(TURN[1] + 8,), folder="cloth_s1p")
-for n, c, sz, nx, nz in (("8", COUNT[0], 1.38, -4.86, 2.26), ("9", COUNT[1], 1.20, -4.84, 2.18), ("10", COUNT[2], .56, -4.80, 1.84)):       # the further the camera, the bigger the number.                        # pops up at the word, hangs in the air for a moment, shrinks away upwards when the next one comes
+perform(P, [(1, NF, [(1, 0, cnt)] + [x for c in COUNT for x in ((c - 1, 3, nod), (c + 5, 4, cnt))] + [(TURN[0], 12, call), (TURN[1] + 3, 5, call2), (TURN[1] + 12, 5, call)], lambda f: (lerp(np.array((*WALL, .09 * math.sin(math.pi * sm(*TURN, f)))), np.array((WX + .80, -.62, 0)), sm(*TURN, f)), (0, 0, lerp(-86, 8, sm(*TURN, f)))))], fix=lambda q, f: callout(P, onwall(q, 1 - sm(TURN[0], TURN[0] + 7, f)), sm(TURN[0] + 6, TURN[1] + 2, f)), seed=4, blinks=(TURN[1] + 8,), folder="cloth_s1p")
+for n, c, sz, nx, nz in (("8", COUNT[0], 1.25, WX + .62, 2.24), ("9", COUNT[1], 1.10, WX + .64, 2.16), ("10", COUNT[2], .56, WX + .70, 1.84)):       # the further the camera, the bigger the number.                        # pops up at the word, hangs in the air for a moment, shrinks away upwards when the next one comes
     o = kit.text(n, font="Anton-Regular", size=sz, extrude=.06 * sz, bevel=.008, loc=(0, 0, 0), material=plain("Num" + n, "#FFC72E", .45, .3)); e = c + 12
     grow = lambda f, c=c, e=e: 0. if f < c else (1.25 * sm(c, c + 3, f) if f < c + 3 else lerp(1.25, 1., sm(c + 3, c + 6, f))) * (1 - sm(e - 3, e + 1, f))
     move(o, lambda f, c=c, e=e, g=grow, nx=nx, nz=nz: ((nx, -.62, nz + .06 * sm(c, c + 5, f) + .22 * sm(e - 4, e + 1, f)), (90, -7 + 5 * math.sin((f - c) * .5) * math.exp(-max(0, f - c) / 5.), -14), max(.001, g(f))), scale=True)
 fit_light(B, P)
 # ---- camera: his face, then back until both are in the picture (you inside, he outside, the wall between you), then in to the friend
-CK_ = [(1, (-.62, -1.62, 1.62, -1.00, .05, 1.30)), (14, (-.66, -1.80, 1.62, -1.02, .05, 1.30)), (30, (-3.40, -8.55, 2.40, -3.22, .0, 1.46)), (41, (-3.90, -7.55, 2.20, -3.62, -.05, 1.44)), (57, (-4.95, -3.45, 1.60, -5.03, -.45, 1.36)), (72, (-4.80, -2.90, 1.45, -4.72, -.55, 1.14)), (88, (-4.76, -2.62, 1.45, -4.72, -.55, 1.16))]
+CK_ = [(1, (-.62, -1.62, 1.62, -1.00, .05, 1.30)), (14, (-.66, -1.80, 1.62, -1.02, .05, 1.30)), (30, (-2.90, -7.15, 2.30, -2.68, .0, 1.66)), (41, (-3.10, -6.60, 2.15, -2.88, -.05, 1.60)), (57, (-4.02, -3.40, 1.60, -4.10, -.45, 1.36)), (72, (-3.86, -2.90, 1.45, -3.78, -.55, 1.14)), (88, (-3.82, -2.62, 1.45, -3.78, -.55, 1.16))]
 fly(lambda f: (lambda q: (q[:3], q[3:]))(spline(CK_, f)))
 sky("#D9ECFB", "#4C9DF0"); sun(3.7); C.lamp(45.); wrap_up(haze=.45, start=20.)

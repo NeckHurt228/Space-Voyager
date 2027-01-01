@@ -25,14 +25,6 @@ for f in range(1, NF + 1): z = SE.z(xs, np.full(nx, -W - .01), f) * np.clip(1.25
 cm, nt, _ = nodes("Cut"); at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = "dep"; d = at.outputs["Fac"]; po = nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"]; ti = pr.val(nt, 0., "time"); cb = nt.nodes.new("ShaderNodeCombineXYZ"); nt.links.new(pr.mth(nt, "MULTIPLY", ti, .5), cb.inputs[1]); ad = nt.nodes.new("ShaderNodeVectorMath"); nt.links.new(po, ad.inputs[0]); nt.links.new(cb.outputs[0], ad.inputs[1]); p3 = ad.outputs[0]
 c = mix(nt, rng(nt, d, .0, .9), "#2FA9CC", "#0F6FA3"); c = mix(nt, rng(nt, d, .8, 5.), c, "#0A4070"); c = mix(nt, rng(nt, d, 4., 14.), c, "#061C3A"); n_ = noise(nt, p3, .55, 4, .6, (1, 1, .35)); c = mix(nt, pr.mth(nt, "MULTIPLY", rng(nt, n_, .5, .8, 0, .30), rng(nt, d, 0., 6., 1., .2)), c, "#58C4DC"); web = pr.mth(nt, "POWER", rng(nt, pr.mth(nt, "ABSOLUTE", pr.mth(nt, "SUBTRACT", noise(nt, p3, 1.3, 2, .5), .5)), 0, .17, 1, 0), 1.6); c = mix(nt, pr.mth(nt, "MULTIPLY", web, rng(nt, d, .1, 3., .12, 0.)), c, "#BFF1FA"); c = mix(nt, rng(nt, d, .02, .075, 1., 0.), c, "#EAFBFF"); em = nt.nodes.new("ShaderNodeEmission"); nt.links.new(c, em.inputs[0]); em.inputs[1].default_value = .92; out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"); nt.links.new(em.outputs[0], out.inputs["Surface"]); veil(cm, hollow(cm))
 CU = pr.mesh("Cut", X[0], [(r * nx + i, r * nx + i + 1, (r + 1) * nx + i + 1, (r + 1) * nx + i) for r in range(len(dp) - 1) for i in range(nx - 1)], cm); CU.data.attributes.new("dep", "FLOAT", "POINT").data.foreach_set("value", np.repeat(dp, nx).astype("f4")); CU.visible_shadow = False; p = os.path.join(CACHE, f"Cut_{a.get('name', 's4')}.pc2"); sea.pc2(p, X); pr.cache_mod(CU, p); clockwork([cm]); del X
-# ---- the water inside: a surface and a clear front
-nu, nv = 90, 34; U, V = np.meshgrid(np.linspace(-L + .02, L - .03, nu), np.linspace(-W + .02, W - .06, nv), indexing="ij"); X = np.zeros((NF, nu * nv + nu * 2, 3), "f4")
-def ripple(x, y, f):
-    k = 1 + 2.5 * bell(BURST + 22, 24, f); hit = np.hypot(x + 1.3, y + .28); fl = sm(SPR, SPR + 20, f) * (1 - sm(FIT - 6, FIT + 10, f)); return .016 * k * (np.sin(3.1 * x + .21 * f) + np.sin(4.3 * y - 2 * x + .17 * f + 1)) + .02 * fl * np.sin(hit * 14 - f * .8) * np.exp(-hit * 1.1) + (.42 * sm(BURST, BURST + 6, f) * (1 - sm(BURST + 14, BURST + 34, f)) * np.exp(-((x - (L - (f - BURST) * .20)) / .8) ** 2))
-PUD = .0095 * np.hypot(U + 1.25, V + .28) + .0035 * (1 + np.sin(4.1 * U + 2.3 * V) * np.sin(2.2 * V - 1.3 * U + 1))     # it starts as a puddle under the splash and spreads over the floor
-for f in range(1, NF + 1): z = np.minimum(li(f) + ripple(U, V, f) * min(1, max(0, li(f)) / .08) - PUD * (1 - sm(86, 114, f)), H - .015); X[f - 1, :nu * nv] = np.stack([U, V, z], -1).reshape(-1, 3); X[f - 1, nu * nv:] = np.concatenate([np.stack([U[:, 0], V[:, 0], z[:, 0]], -1), np.stack([U[:, 0], V[:, 0], np.minimum(z[:, 0], .004)], -1)])
-im, nt, b_ = nodes("Inside"); b_.inputs["Base Color"].default_value = kit.rgb("#2CA5C4"); setp(b_, Roughness=.08, Specular_IOR_Level=.7); po = nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"]; bn = bump(nt, b_, noise(nt, po, 5, 3), .4, .05); b_.inputs["Alpha"].default_value = .50; pr.blend(im); fm, nt, b_ = nodes("InsideFront"); b_.inputs["Base Color"].default_value = kit.rgb("#1F8FB4"); setp(b_, Roughness=.3, Specular_IOR_Level=.2); b_.inputs["Emission Color"].default_value = kit.rgb("#1F8FB4"); b_.inputs["Emission Strength"].default_value = .25; b_.inputs["Alpha"].default_value = .20; pr.blend(fm)
-IW = pr.mesh("Inside", X[0], [(i * nv + j, (i + 1) * nv + j, (i + 1) * nv + j + 1, i * nv + j + 1) for i in range(nu - 1) for j in range(nv - 1)] + [(nu * nv + nu + i, nu * nv + nu + i + 1, nu * nv + i + 1, nu * nv + i) for i in range(nu - 1)], [im, fm], BO, True, [0] * ((nu - 1) * (nv - 1)) + [1] * (nu - 1)); IW.visible_shadow = False; p = os.path.join(CACHE, f"Inside_{a.get('name', 's4')}.pc2"); sea.pc2(p, X); pr.cache_mod(IW, p); show([IW], (SPR + 6, NF)); del X
 # ---- boxes: one lid ripped open, then five fronts
 LID = ((RIP - 1, room.SHUT), (RIP + 1, (-91.2, -91.2, -60, -60)), (RIP + 7, (40, 60, 96, 118)), (RIP + 12, (118, 138, 104, 128)), (RIP + 16, (104, 171, 99, 114)), (RIP + 20, (110, 168, 100, 117)))
 for f, fl in LID: C.cart["A02"].key(f, (0,) * 4, fl)
@@ -51,17 +43,7 @@ for i in np.argsort(T0_):
     if T0_[i] > 9000: continue
     want = P0[i, :2] + V0[i, :2] * .62; j = min(free, key=lambda q: np.hypot(*(slots[q] - want))); free.remove(j); tgt[i] = slots[j]
 # number 21 is the duck he takes out
-ph = r.uniform(0, 6.28, (n, 4)); yaw0 = np.where(T0_ > 9000, r.uniform(-.5, .5, n) - 1.4, r.uniform(0, 6.28, n)); yaw0[21] = rad(2); P0[21] = org("A02") + (-.135, 0, .325); tgt[21] = P0[21, :2]; X = np.zeros((NF, n * 3, 3), "f4"); flo = np.zeros(n); BU = BURST + 2 + (L - tgt[:, 0]) / .20 * .8
-for f in range(1, NF + 1):
-    q = np.maximum(0, (f - T0_) / 30); lv = max(li(f), 0) + .004; sink = .30 * SZ; fly_ = P0 + V0 * q[:, None] * 1.; fly_[:, 2] -= 4.9 * q * q; u = np.clip(q / .55, 0, 1); u = u * u * (3 - 2 * u); w = T0_ < 9000
-    x = np.where(w, P0[:, 0] + (tgt[:, 0] - P0[:, 0]) * u, P0[:, 0]); y = np.where(w, P0[:, 1] + (tgt[:, 1] - P0[:, 1]) * u, P0[:, 1]); surf = lv - sink * .55 + .018 * np.sin(f * .16 + ph[:, 0]) * min(1, lv / .12); z = np.where(w, np.maximum(fly_[:, 2], surf), P0[:, 2]); down = w & (fly_[:, 2] <= surf)
-    x = x + np.where(down, .035 * np.sin(f * .05 + ph[:, 1]), 0); y = y + np.where(down, .03 * np.sin(f * .06 + ph[:, 2]), 0)
-    g = np.maximum(0, f - BU) / 30; hit = g > 0; push = 1 - np.exp(-g * 2.2)                       # the flood throws them to the left, then they rise with the water
-    x = np.where(hit & w, x - push * (x + L - .25) * .62 + .30 * np.sin(g * 5 + ph[:, 1]) * push, x); y = np.where(hit & w, y + .22 * np.sin(g * 6 + ph[:, 2]) * push, y); top = max(0, li(f) - .1); hz = z + np.abs(np.sin(g * 6.5 + ph[:, 3])) * .55 * np.exp(-g * 1.3) * (g > 0); z = np.where(hit & w, np.minimum(hz, H - .12), z)
-    late = (~w) & (li(f) > 1.1); z = np.where(late, np.clip(np.maximum(P0[:, 2], li(f) - .06), 0, H - .10), z); x = np.where(late, x - 1.6 * max(0, li(f) - 1.1) * (.4 + .5 * np.sin(ph[:, 1]) ** 2), x); y = np.where(late, y - .5 * max(0, li(f) - 1.1) * np.sin(ph[:, 2]) ** 2, y)
-    spin = np.where(down, 0, 1) * np.where(w, 1, 0) * q * 9; tilt = np.where(w & ~down & (q > 0), 1., 0) + hit * w * np.exp(-g * .8) * 1.2; up = np.stack([.10 * np.sin(f * .13 + ph[:, 0]) + tilt * np.sin(spin + ph[:, 1] + g * 8), .10 * np.cos(f * .11 + ph[:, 1]) + tilt * np.cos(spin * 1.3 + ph[:, 2]), np.ones(n) * (1 - .8 * np.minimum(tilt, 1)) + .05], 1); a_ = yaw0 + .25 * np.sin(f * .03 + ph[:, 3]) + spin * .6 + hit * w * 2.4 * push; fw, up = frame3(np.stack([np.cos(a_), np.sin(a_), np.zeros(n)], 1), up)
-    x = np.clip(x, -L + .14, L - .12); y = np.clip(y, -W + .12, W - .2); X[f - 1] = sea.triads(np.stack([x, y, z], 1), fw, up, np.full(n, SZ) * np.where(np.where(T0_ > 9000, (f < RIP + 3) | ((np.arange(n) == 21) & (f >= RIP + 42)), f < TB + 2), 0, 1), np.where(np.arange(n) < 30, 0, 1))
-FL = flock("Ducks4", X); FL.parent = BO; del X
+ND = n; ph = r.uniform(0, 6.28, (n, 4)); yaw0 = np.where(T0_ > 9000, r.uniform(-.5, .5, n) - 1.4, r.uniform(0, 6.28, n)); yaw0[21] = rad(2); P0[21] = org("A02") + (-.135, 0, .325); tgt[21] = P0[21, :2]; X = np.zeros((NF, n * 3, 3), "f4"); flo = np.zeros(n); BU = BURST + 2 + (L - tgt[:, 0]) / .20 * .8
 # ---- the boy
 B = boy(1.); B.Fr = 0; BZ = B.height; print("KIT boy height", round(BZ, 3)); ONE = oneduck(BO, .176)
 STAND = dict(tL=(.05, .05, 0), tR=(.05, -.10, 0)); OUTA = dict(hR=(.80, .15, .25), hL=(.80, .15, .25), eR=(.2, -.3, -.9), eL=(.2, -.3, -.9), fR=(.8, .1, .5), fL=(.8, .1, .5), mR=(0, 1, -.3), mL=(0, 1, -.3), gR="splay", gL="splay")
@@ -134,46 +116,45 @@ lin(ONE); fit_light(B, fill=.8); C.hammock()
 # ---- flying water: into his face, along the floor, after the plug, through the doors
 sp = lambda q: float(np.interp(q, (SPR, FACE + 2, 96, 108, JAM - 4, JAM + 9), (7.6, 7.6, 7.0, 4.0, 3.8, 3.4))); hp = HP + (.02, 0, 0); J, Js = [], []
 lift_ = lambda q: float(np.interp(q, (FACE + 34, FACE + 44), (.75, .30)))
-# what stands in the way of the hard jet: his body as capsules and the duck he holds into it, picture by picture, in container places
-NAMES = ("root", "spine02", "spine01", "neck02", "face", "top", "upperleg01.L", "lowerleg01.L", "foot.L", "upperleg01.R", "lowerleg01.R", "foot.R"); BONES = ((0, 1, .12), (1, 2, .125), (2, 3, .11), (3, 4, .07), (4, 5, .10), (6, 7, .115), (7, 8, .095), (9, 10, .115), (10, 11, .095)); JT = np.full((NF + 2, len(NAMES), 3), -90.); DK = np.full((NF + 2, 3), -90.); LI = np.array([li(f) for f in range(NF + 2)])
-WIN = [*range(FACE - 6, 126), *range(298, JAM + 12)]
-for f in WIN:
-    D, X_ = B.solve(B.Q[f]); h_ = B.h; e = (h_["eye.L"] + h_["eye.R"]) / 2; Q_ = dict(X_); Q_["face"] = X_["head"] + D["head"] @ (e + np.array([0, .055, -.035]) - h_["head"]); Q_["top"] = X_["head"] + D["head"] @ (e + np.array([0, .075, .055]) - h_["head"]); m = boxm(f).inverted() @ where(f); JT[f] = [np.array(m @ Vector(np.asarray(Q_[n], float).tolist())) for n in NAMES]
-for f in range(JAM - 26, NF + 1): DK[f] = np.array(onem(f).translation) if f < JAM + 30 else OUT_
-AG = np.arange(0, .801, .008)
-def flight(e, s): e, s = np.broadcast_arrays(np.asarray(e, float), np.asarray(s, float)); V = np.array([(sp(q), 0, lift_(q)) for q in e.ravel()]).reshape(*e.shape, 3); return hp + V * s[..., None] - np.array([0, 0, 4.905]) * (s ** 2)[..., None]
-def ends(e):
-    """water that leaves the hole at picture e: how old it gets before something stops it (9 = nothing does), and what: 1 his body, 2 the duck"""
-    e = np.atleast_1d(np.asarray(e, float)); V = np.array([(sp(q), 0, lift_(q)) for q in e]); P = hp + V[:, None] * AG[None, :, None] - np.array([0, 0, 4.905]) * (AG ** 2)[None, :, None]; T = np.clip(np.round(e[:, None] + 30 * AG[None]).astype(int), 0, NF + 1); w = np.zeros(P.shape[:2], int)
-    for i, j, r in BONES: a_, b_ = JT[T, i], JT[T, j]; d = b_ - a_; k = np.clip(((P - a_) * d).sum(-1) / np.maximum((d * d).sum(-1), 1e-9), 0, 1); w[np.linalg.norm(P - a_ - d * k[..., None], axis=-1) < r] = 1
-    d = P - DK[T]; w[(d[..., 0] > -.06) & (d[..., 0] < .35) & (np.hypot(d[..., 1], d[..., 2]) < .15)] = 2; w[P[..., 2] < np.maximum(LI[T], 0)] = 3; k = (w > 0).argmax(1); any_ = (w > 0).any(1); what = np.where(any_, w[np.arange(len(e)), k], 0); return np.where(any_ & (what < 3), AG[k], 9.), what
-def dead(e, s): return np.asarray(s) >= ends(e)[0] + .010
-HIT, WHAT = {}, {}
-for f in WIN:                                                   # where the jet breaks at this moment
-    e = f - 30 * AG; k, wh = ends(e); i = np.nonzero((AG >= k) & (e >= SPR - 2) & (e <= JAM + 7))[0]
-    if len(i) and AG[i[0]] - k[i[0]] < .04: HIT[f] = flight(f - 30 * AG[i[0]], AG[i[0]]); WHAT[f] = int(wh[i[0]])
-at_hit = lambda t: HIT.get(int(t), np.array([0, 0, -60.])); print("KIT jet breaks on his body at", [f for f in HIT if WHAT[f] == 1][::4], "on the duck at", [f for f in HIT if WHAT[f] == 2][::4]); print("KIT places", {f: HIT[f].round(2).tolist() for f in (68, 80, 90, 100, 108, 112, 318, 324, 330) if f in HIT})
-r = np.random.default_rng(30)
-n = 5600; t = r.uniform(FACE - 1, FACE + 33, n); th = r.uniform(0, 6.28, n); v = r.uniform(.6, 3.2, n); fcs = np.array([at_hit(q) for q in t]); Js.append(np.c_[t, fcs + r.normal(0, .045, (n, 3)) - (.05, 0, 0), -r.uniform(-.4, 1.7, n), v * np.cos(th), v * np.sin(th) + .8, r.uniform(.003, .010, n)]); J.append(np.c_[t[:1500], fcs[:1500] + r.normal(0, .035, (1500, 3)) - (.05, 0, 0), -r.uniform(-.2, 1.2, 1500), v[:1500] * np.cos(th[:1500]), v[:1500] * np.sin(th[:1500]) + .6, r.uniform(.009, .017, 1500)])
-def onbody(n, f0, f1, k, seed):
-    """the weaker jet on his chest or his leg"""
-    q = np.random.default_rng(seed); t = q.uniform(f0, f1, n); t = t[[int(x) in HIT and WHAT[int(x)] == 1 for x in t]]; n = len(t); th = q.uniform(0, 6.28, n); v = q.uniform(.4, 2.1, n); return np.c_[t, np.array([at_hit(x) for x in t]).reshape(-1, 3) + q.normal(0, .035, (n, 3)) - (.05, 0, 0), -q.uniform(-.3, 1.2, n), v * np.cos(th), v * np.sin(th) + .5, q.uniform(.003, .010, n)]
-fall_x = lambda q: HP[0] + sp(q) * (lift_(q) + math.sqrt(lift_(q) ** 2 + 19.62 * HO[1])) / 9.81
-r = np.random.default_rng(31); n = 5200; t = r.uniform(FACE + 40, JAM + 6, n); q_ = r.uniform(0, 6.28, n); v = r.uniform(.2, 1.5, n); JF = np.c_[t, np.array([fall_x(q) for q in t]) + r.normal(0, .07, n), HP[1] + r.normal(0, .05, n), np.array([max(li(q), 0) for q in t]) + .02, v * np.cos(q_) + .5, v * np.sin(q_), r.uniform(.4, 2.2, n) * (.5 + .5 * r.random(n)), r.uniform(.004, .013, n)]; tf = np.array([(lift_(q) + math.sqrt(lift_(q) ** 2 + 19.62 * HO[1])) / 9.81 for q in JF[:, 0]]); JF[(ends(JF[:, 0] - 30 * tf)[0] < tf) | (JF[:, 0] - 30 * tf < SPR - 2), 3] = -60.; Js.append(JF); J.append(JF[::4] * np.array([1, 1, 1, 1, .8, .8, .7, 1.3]))      # where the jet hits the floor, and only while it gets there
+# what stands in the way of the water: body and arms as capsules and the duck in his hands, picture by picture, in container places. Everything else is worked out by leak.py
+import leak, leakview, pickle
+NAMES = ["root", "spine02", "spine01", "neck02", "face", "top"] + [f"{n}.{s}" for s in "LR" for n in ("upperleg01", "lowerleg01", "foot", "upperarm01", "lowerarm01", "wrist", "finger3-1")]; ix_ = NAMES.index
+BONES = [(0, 1, .12), (1, 2, .125), (2, 3, .11), (3, 4, .07), (4, 5, .10)] + [(ix_(f"{p}.{s}"), ix_(f"{q}.{s}"), w) for s in "LR" for p, q, w in (("upperleg01", "lowerleg01", .105), ("lowerleg01", "foot", .095), ("upperarm01", "lowerarm01", .062), ("lowerarm01", "wrist", .045), ("wrist", "finger3-1", .042))]; JT = np.full((NF + 2, len(NAMES), 3), -90.); DK = np.full((NF + 2, 3), -90.)
+for f in range(1, NF + 1):
+    D, X_ = B.solve(B.Q[f]); h_ = B.h; e = (h_["eye.L"] + h_["eye.R"]) / 2; Q_ = dict(X_); Q_["face"] = X_["head"] + D["head"] @ (e + np.array([0, .055, -.035]) - h_["head"]); Q_["top"] = X_["head"] + D["head"] @ (e + np.array([0, .075, .055]) - h_["head"]); m = boxm(f).inverted() @ where(f)
+    for n_ in NAMES:
+        if n_ not in Q_: Q_[n_] = X_[n_.replace("finger3-1", "wrist")] + D[n_.replace("finger3-1", "wrist")] @ (h_[n_] - h_[n_.replace("finger3-1", "wrist")])
+    JT[f] = [np.array(m @ Vector(np.asarray(Q_[n], float).tolist())) for n in NAMES]
+JT[0], JT[NF + 1] = JT[1], JT[NF]
+for f in range(PICK + 20, NF + 1): DK[f] = np.array(onem(f).translation) if f < JAM + 30 else OUT_ if f < POP else (-90., 0, 0)
+tabl = lambda fn: np.array([fn(q) for q in range(-50, NF + 2)], float)
+TAB = dict(NF=NF, hole=hp, BONES=BONES, JT=JT.round(4), duck=DK.round(4), level=np.array([li(f) for f in range(NF + 2)]), E=dict(BURST=BURST, drip=(-L + .95 * .525, HO[0])), jets=[
+    dict(f0=-40, f1=SPR - 1, v=tabl(lambda q: (.95 + .03 * math.sin(q * .23), 0, .05)), r=.0115, n=66., size=.0056, rough=.5),
+    dict(f0=SPR - 2, f1=JAM + 7, v=tabl(lambda q: (sp(q), 0, lift_(q))), r=.031, n=100., size=.0095, rough=.7),
+    dict(f0=POP, f1=BURST + 24, v=tabl(lambda q: (8.2, 0, .8)), r=.033, n=110., size=.010, rough=.45)])
+LK = leakview.Leak(TAB, BO, os.path.join(CACHE, "leak"), a.get("water", "1") == "1")
+# ---- now the ducks: they ride on the waves
+n = ND; X = np.zeros((NF, n * 3, 3), "f4")
+for f in range(1, NF + 1):
+    q = np.maximum(0, (f - T0_) / 30); lv = max(li(f), 0) + .004; sink = .30 * SZ; fly_ = P0 + V0 * q[:, None] * 1.; fly_[:, 2] -= 4.9 * q * q; u = np.clip(q / .55, 0, 1); u = u * u * (3 - 2 * u); w = T0_ < 9000
+    x = np.where(w, P0[:, 0] + (tgt[:, 0] - P0[:, 0]) * u, P0[:, 0]); y = np.where(w, P0[:, 1] + (tgt[:, 1] - P0[:, 1]) * u, P0[:, 1]); surf = lv - sink * .55 + LK.wave(x, y, f) * min(1, lv / .05) + .018 * np.sin(f * .16 + ph[:, 0]) * min(1, lv / .12); z = np.where(w, np.maximum(fly_[:, 2], surf), P0[:, 2]); down = w & (fly_[:, 2] <= surf)
+    x = x + np.where(down, .035 * np.sin(f * .05 + ph[:, 1]), 0); y = y + np.where(down, .03 * np.sin(f * .06 + ph[:, 2]), 0)
+    g = np.maximum(0, f - BU) / 30; hit = g > 0; push = 1 - np.exp(-g * 2.2)                       # the flood throws them to the left, then they rise with the water
+    x = np.where(hit & w, x - push * (x + L - .25) * .62 + .30 * np.sin(g * 5 + ph[:, 1]) * push, x); y = np.where(hit & w, y + .22 * np.sin(g * 6 + ph[:, 2]) * push, y); top = max(0, li(f) - .1); hz = z + np.abs(np.sin(g * 6.5 + ph[:, 3])) * .55 * np.exp(-g * 1.3) * (g > 0); z = np.where(hit & w, np.minimum(hz, H - .12), z)
+    late = (~w) & (li(f) > 1.1); z = np.where(late, np.clip(np.maximum(P0[:, 2], li(f) - .06), 0, H - .10), z); x = np.where(late, x - 1.6 * max(0, li(f) - 1.1) * (.4 + .5 * np.sin(ph[:, 1]) ** 2), x); y = np.where(late, y - .5 * max(0, li(f) - 1.1) * np.sin(ph[:, 2]) ** 2, y)
+    spin = np.where(down, 0, 1) * np.where(w, 1, 0) * q * 9; tilt = np.where(w & ~down & (q > 0), 1., 0) + hit * w * np.exp(-g * .8) * 1.2; up = np.stack([.10 * np.sin(f * .13 + ph[:, 0]) + tilt * np.sin(spin + ph[:, 1] + g * 8), .10 * np.cos(f * .11 + ph[:, 1]) + tilt * np.cos(spin * 1.3 + ph[:, 2]), np.ones(n) * (1 - .8 * np.minimum(tilt, 1)) + .05], 1); a_ = yaw0 + .25 * np.sin(f * .03 + ph[:, 3]) + spin * .6 + hit * w * 2.4 * push; fw, up = frame3(np.stack([np.cos(a_), np.sin(a_), np.zeros(n)], 1), up)
+    x = np.clip(x, -L + .14, L - .12); y = np.clip(y, -W + .12, W - .2); X[f - 1] = sea.triads(np.stack([x, y, z], 1), fw, up, np.full(n, SZ) * np.where(np.where(T0_ > 9000, (f < RIP + 3) | ((np.arange(n) == 21) & (f >= RIP + 42)), f < TB + 2), 0, 1), np.where(np.arange(n) < 30, 0, 1))
+FL = flock("Ducks4", X); FL.parent = BO; del X
 def squirt(n, f0, f1, k0, k1, seed, size=(.004, .011), rays=7):
     """water pressed out around the duck: thin fans along the wall, from a few gaps in the torn edge"""
     q = np.random.default_rng(seed); a0 = q.uniform(0, 6.28, rays); w = q.integers(0, rays, n); t = f0 + (f1 - f0) * q.random(n); an = a0[w] + q.normal(0, .07, n); k = (k0 + (k1 - k0) * (t - f0) / max(1, f1 - f0)) * q.uniform(.55, 1.1, n) * (.6 + .4 * np.sin(t * .9 + w * 2.)); return np.c_[t, np.full(n, -L + .02) + q.uniform(0, .015, n), HP[1] + (HO[2] + .006) * np.cos(an), HP[2] + (HO[2] + .006) * np.sin(an), k * q.uniform(.15, .5, n), k * np.cos(an), k * np.sin(an), q.uniform(*size, n)]
-back = np.random.default_rng(33); n = 3400; t = back.uniform(JAM - 13, JAM + 8, n); an = back.uniform(0, 6.28, n); k = back.uniform(1., 3.6, n); at_ = np.array([np.array(onem(int(q)).translation) if WHAT.get(int(q)) == 2 or q > JAM else (0, 0, -60.) for q in t]); Js.append(np.c_[t, at_ + (-.06, 0, .06) + back.normal(0, .02, (n, 3)), -back.uniform(-.2, .9, n), k * np.cos(an), k * np.sin(an) + .5, back.uniform(.003, .010, n)]); J.append(Js[-1][::4] * np.array([1, 1, 1, 1, 1, .8, .8, 1.5]))      # the jet breaks on the duck he holds into it
 Js += [squirt(2600, JAM + 6, FIT + 5, 3.4, .5, 34), squirt(260, 384, 400, .4, 1.4, 35, rays=3), squirt(1500, 400, POP, 1.2, 4.2, 36, rays=6)]; J += [squirt(500, JAM + 6, FIT, 3.2, .8, 37, (.010, .018)), squirt(420, 404, POP, 1.4, 4., 38, (.009, .016), 6)]
 dr = np.random.default_rng(39); t = np.sort(dr.uniform(FIT + 6, 400, 16)); Js.append(np.repeat(np.c_[t, np.full(16, -L + .035), HP[1] + dr.normal(0, .010, 16), np.full(16, HP[2] - HO[2] - .02), np.full(16, .03), np.zeros(16), np.zeros(16), np.full(16, .008)], 3, 0))      # then it only drips
-Js.append(jet(1800, POP - 1, POP + 30, hp, (6.5, 0, .8), (.004, .013), 1.3, 8, .03)); J.append(jet(700, POP - 1, POP + 12, hp, (8., 0, .9), (.010, .022), .8, 7, .03))
 def door(n, k0, k1, size, seed): q = np.random.default_rng(seed); t = q.uniform(BURST, BURST + 30, n) ; return np.c_[t, np.full(n, L) + q.uniform(-.1, .1, n), q.uniform(-W + .1, W - .1, n), q.uniform(0, 1., n) ** .8 * 1.95 + .05, -q.uniform(k0, k1, n), q.normal(0, .7, n), q.uniform(-.2, 2.6, n), q.uniform(*size, n)]
 DJ, DS_ = [door(9000, 4., 9., (.016, .040), 9)], [door(12000, 3., 10., (.004, .013), 10), jet(420, BURST - 16, BURST, lambda q: (L - .02, 0., 1.0), (-2.5, 0, .5), (.004, .012), .9, 12, .30)]
 def block(P, f): return P[:, 2] < max(li(f), 0) + .01                # the floor ends every jet
 def stop(P, f): return P[:, 2] < .012
-w_ = [stream("Trickle", -40, SPR - 1, hp, lambda q: (.95 + .03 * math.sin(q * .23), 0, .05), .012, .021, .60, block, wild=.8, seed=3, rings_=34, seg=12, speed=2.5), stream("Jet", SPR - 2, JAM + 7, hp, lambda q: (sp(q), 0, lift_(q)), .031, .058, .80, block, wild=.40, seed=4, dead=dead), stream("Jet2", POP, BURST + 24, hp, lambda q: (8.2, 0, .8), .032, .064, .85, block, wild=.45, seed=6)]
-BD = [onbody(4200, FACE + 33, 124, 1, 41), onbody(6000, 300, JAM, 1, 42)]; w_ += water("Body", [q[::4] * np.array([1, 1, 1, 1, .9, .8, .8, 1.5]) for q in BD], BD, floor=lambda x, y, f: np.full(len(x), max(li(f), 0.)), life=(.5, .8), stop=stop, fat=1.25)
-w_ += water("Spray", J, Js, floor=lambda x, y, f: np.full(len(x), max(li(f), 0.)), life=(.55, .9), stop=stop, fat=1.25) + water("Doors", DJ, DS_, floor=lambda x, y, f: np.full(len(x), max(li(f), 0.)), life=(.7, .9), mist=(500, (.25, .7), .22, .10), streak=1.2, fat=1.4)
+w_ = []; w_ += water("Spray", J, Js, floor=lambda x, y, f: np.full(len(x), max(li(f), 0.)), life=(.55, .9), stop=stop, fat=1.25) + water("Doors", DJ, DS_, floor=lambda x, y, f: np.full(len(x), max(li(f), 0.)), life=(.7, .9), mist=(260, (.20, .50), .11, .10), streak=1.2, fat=1.1)
 for o in w_: o.parent = BO
 # ---- doors
 for d_, s in zip(C.box.doors, (-1, 1)): move(d_, lambda f, s=s: ((L, s * W, 0), (0, 0, s * (118 * ease(BURST - 1, BURST + 9, f, 1.6) - 14 * bell(BURST + 14, 5, f) if f >= BURST else 1.5 * abs(math.sin(f * 1.9)) * sm(POP + 10, BURST - 2, f)))))
