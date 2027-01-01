@@ -34,11 +34,14 @@ The user should never have to ask for detail or point at a wrong hand. Both list
 | Water on a floor | the whole floor turns blue in one picture | a puddle that starts under the splash and spreads |
 | Open mouth | side teeth nearly black, looks rotten | side teeth a little darker than the front ones, never dark (`cast.tooth`) |
 | Leaving | an animal turns on the spot or hops away | a path with speed: turn, swim, wake behind it, sink, gone |
+| Who can see what | the friend counts facing the very container you hide in | walk through the scene as each person: what is in front of their eyes, what do they know? The seeker counts with his back to you, against another wall, and the picture shows both of them at once |
 | Time | three days at sea and still fresh | choose a time that fits how the person looks |
 | Same object later | a board longer than the pallet it came from | measure it, and leave the gap where it was taken out |
 | Gravity and light | white lines at wall edges, things hanging in the air | close the gaps, put things on the ground |
 
 **Look at the finished scene too, big enough.** Small contact sheets hide mistakes: at 270 pixels wide the jet through his chest looked fine. Look at every contact and every water scene at 540 pixels wide or more, every 6 to 10 pictures, and every 2 where something hits something.
+
+**Be your own worst viewer before the user is.** Watch the finished film once more, scene by scene, only to find the ugliest thing in it. The jet in the container was a smooth white pipe with cut ends for four versions, and nobody had said it out loud.
 
 ## 3. Sound
 - Real or recorded effects on the exact picture. A sound needs a visible cause.
@@ -59,3 +62,10 @@ The user should never have to ask for detail or point at a wrong hand. Both list
 - Only really thin water may be see-through, and behind it there must be deep blue, never the sky: otherwise a wave gets a pale hole.
 - Something that falls into water needs its own splash (`storm.splash`): separate jets along its walls, strongest away from the camera. One even white cloud hides the hero and looks like a blob.
 - Look at the first ten pictures of a long render before letting it run on. Three mistakes in the storm scene were found that way.
+
+## 6. A jet, a leak, water running down a person
+- Never a tube with a water material: it looks like a plastic pipe, goes through legs and ends in the air. Water is thousands of parts that fly, hit, run down and fall: `blender/ducks/leak.py` (calculation, about 40 seconds for 18 seconds of film) and `leakview.py` (shows it in Blender).
+- Body, arms and the thing in his hands go in as simple capsules per picture. Then the water bursts sideways at the first hit, runs down the legs and drips, without drawing any of that by hand.
+- Judge it first without Blender: a side view and a top view of the parts, 16 moments on one sheet. This shows stair steps, knitted patterns and water that passes through someone in one minute instead of one hour.
+- The jet pulses only a little (1 to 2 percent). More than that piles up into steps on the way down.
+- The floor fills like a real one: a puddle under the splash, a ragged edge that creeps, then a level that rises. Foam where it lands, rings around moving legs, and floating things ride on those waves.
