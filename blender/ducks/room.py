@@ -21,15 +21,26 @@ class Room:
         s.back = solid.obj("BackBoxes", card[0], s.root, .004); s.top = .142 + .336 * la
         s.lampbox = pr.empty((-.15, -.25, H - .04), par=s.root, name="LampHang"); b = md.Bld(); b.tube([(0, 0, 0), (0, 0, -.34)], .005, 6, 1); b.tube([(0, 0, -.33), (0, 0, -.36), (0, 0, -.37), (0, 0, -.40)], [.02, .05, .085, .09], 16, 1); b.obj("LampTop", [plain("LampA", "#C0392B", .4), plain("LampB", "#2B2D30", .45)], s.lampbox, 0, True).visible_shadow = False; v, f = pr.ball((0, 0, -.44), (.052, .052, .062), seg=16, ring=12); o = pr.mesh("Bulb", v, f, kit.emission("#FFE0A0", 4.), s.lampbox); o.visible_shadow = False
     def swing(s, f, k, sp=.09): return Matrix.Translation((0, .13, s.z + 1.78)) @ Matrix.Rotation(rad(k * math.sin(f * sp)), 4, "X") @ Matrix.Translation((0, -.13, -s.z - 1.78)) @ Matrix.Translation((0, 0, s.z))
-    def hammock(s, M=None, name="Hammock"):
-        """the cargo net between two hooks; M(f) swings it"""
+    def hammock(s, M=None, name="Hammock", y=.13, full=lambda f: 1.):
+        """the cargo net between two hooks; M(f) swings it. full(f) = 1: somebody lies in it, 0: empty, then it hangs narrow. y = how far back it hangs: he must be able to walk past it"""
         def fn(u, v, f):
-            x = -2.88 + 2.72 * u; k = np.sin(np.pi * np.clip(u, 0, 1)); wd = .10 + 1.0 * k ** .7; y = .13 + (v - .5) * wd; z = 1.80 - .98 * k ** .85 + np.where(v < .5, -.09, .66) * k * (2 * np.abs(v - .5)) ** 2.4; P = np.stack([x, y, z], -1)
+            g = full(f); x = -2.88 + 2.72 * u; k = np.sin(np.pi * np.clip(u, 0, 1)); wd = .10 + (.42 + .58 * g) * k ** .7; y_ = y + (v - .5) * wd; z = 1.80 - .98 * k ** .85 + np.where(v < .5, -.09, .20 + .46 * g) * k * (2 * np.abs(v - .5)) ** 2.4; P = np.stack([x, y_, z], -1)
             if M: m = np.array(M(f)); P = P @ m[:3, :3].T + m[:3, 3]
             return P
         s.net = md.ropes(name, fn, 15, 9, NF if M else 1, CACHE, sea, md.rope_mat(), .010, 34, a.get("name", "shot"))
+        s.ties(y)
         if not M: s.net.parent = s.root          # hangs in the container, so it tips, slides and falls with it
         return s.net
+    def ties(s, y):
+        """both ends of the net: a knot, a doubled rope and a steel eye, right up to the ceiling, left to the end wall"""
+        b = md.Bld(); e = md.Bld()
+        for (x0, z0), (x1, z1), up in (((-.16, 1.80), (.10, H - .07), True), ((-2.88, 1.80), (-L + .05, 1.98), False)):
+            d = np.array([x1 - x0, 0, z1 - z0]); d = d / np.linalg.norm(d); q = np.array([-d[2], 0, d[0]]); w = np.array([0, 1., 0]); p0, p1 = np.array([x0, y, z0]), np.array([x1, y, z1]); n = 9
+            for sg in (-1, 1): b.tube([tuple(p0 + (p1 - p0) * t + w * sg * (.016 + .010 * math.sin(math.pi * t)) + q * .004 * math.sin(t * 9 + sg)) for t in np.linspace(0, 1, n)], .0105, 7, 0)
+            for k in range(5): b.tube([tuple(p0 - d * (.055 - .021 * k) + (q * math.cos(t) + w * math.sin(t)) * (.036 - .003 * abs(k - 2))) for t in np.linspace(0, 2 * math.pi, 15)], .0115, 6, 0, False)
+            b.tube([tuple(p0 + d * .03), tuple(p0 + d * .01 - np.array([0, .03, .05])), tuple(p0 - np.array([0, .035, .13]))], .010, 6, 0)
+            e.tube([tuple(p1 + (d * math.cos(t) + w * math.sin(t)) * .030) for t in np.linspace(0, 2 * math.pi, 19)], .007, 6, 0, False); e.box(tuple((p1 + (np.array([0, 0, .045]) if up else np.array([-.040, 0, 0]))).tolist()), (.055, .045, .008) if up else (.008, .045, .055))
+        b.obj("HammockTies", md.rope_mat(), s.root, 0, True); e.obj("HammockEyes", md.paint("EyeSteel", "#8A8F93", .8, .5, .6, .5, 5.), s.root, .002)
     def lamp(s, energy, color="#FFC477", sw=None):
         o = lamp((0, 0, -.56), energy, color, .05, s.lampbox)
         if sw:

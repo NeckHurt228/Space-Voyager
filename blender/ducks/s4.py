@@ -113,7 +113,7 @@ human.EXTRA["duck"] = {f: np.array(boxm(f) @ onem(f)) for f in range(PICK, NF + 
 def sq(f): u = f - JAM; return 1. - .16 * sum(math.exp(-((f - q) / 2.2) ** 2) for q in (JAM + 3, JAM + 10)) + .07 * math.sin(f * 1.7) * sm(388, POP - 2, f) * (f < POP)
 move(ONE, onem)
 for f in range(1, NF + 1): k = sq(f) - .05 * (JAM + 9 <= f < POP); ONE.scale = (DS * k, DS / math.sqrt(k), DS / math.sqrt(k)); ONE.keyframe_insert("scale", frame=f)
-lin(ONE); fit_light(B, fill=.8); C.hammock()
+lin(ONE); fit_light(B, fill=.8); C.hammock(y=.55, full=lambda f: 0.)          # empty and further back: he used to walk straight through it
 # ---- flying water: into his face, along the floor, after the plug, through the doors
 sp = lambda q: float(np.interp(q, (SPR, FACE + 2, 96, 108, JAM - 4, JAM + 9), (7.6, 7.6, 7.0, 4.0, 3.8, 3.4))); hp = HP + (.02, 0, 0); J, Js = [], []
 lift_ = lambda q: float(np.interp(q, (FACE + 34, FACE + 44), (.75, .30)))
