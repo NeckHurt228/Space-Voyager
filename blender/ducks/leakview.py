@@ -7,6 +7,13 @@ def liquid_mat():
     m, nt, b = nodes("LeakLiquid"); L = nt.links.new; M = lambda *q, **k: pr.mth(nt, *q, **k); wh = attr(nt, "wh"); po = nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"]; n1 = noise(nt, po, 46., 3, .6); lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = .40; fa = lw.outputs["Facing"]
     air = rng(nt, M("ADD", wh, M("MULTIPLY", M("SUBTRACT", n1, .5), 1.1)), .34, .86); c = mix(nt, air, mix(nt, fa, "#5FA3B4", "#DCEFF4"), "#F3F8F9"); L(c, b.inputs["Base Color"]); L(c, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .12; L(rng(nt, air, 0, 1, .04, .45), b.inputs["Roughness"]); setp(b, Specular_IOR_Level=.9)
     L(M("MAXIMUM", rng(nt, air, 0, 1, .34, .80), rng(nt, fa, .15, .85, .0, .92), clamp=True), b.inputs["Alpha"]); bump(nt, b, n1, .35, .012); pr.blend(m); return m
+def drop_mat():
+    """one drop: clear and a little blue, brighter where it holds air. Never solid white: thousands of white grains look like rice"""
+    m, nt, b = nodes("LeakDrop"); L = nt.links.new; M = lambda *q, **k: pr.mth(nt, *q, **k); wh = attr(nt, "wh"); lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = .5; fa = lw.outputs["Facing"]
+    c = mix(nt, wh, mix(nt, fa, "#A9D0DC", "#E4F3F7"), "#F3F8F9"); L(c, b.inputs["Base Color"]); L(c, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .14; setp(b, Roughness=.06, Specular_IOR_Level=1.); L(M("ADD", .30, M("ADD", M("MULTIPLY", fa, .28), M("MULTIPLY", wh, .35)), clamp=True), b.inputs["Alpha"]); pr.blend(m); return m
+def own(rad):
+    """a number from 0 to 1 that stays with a drop for its whole flight (its size never changes), so the same drops are left out in every picture"""
+    return np.modf(np.abs(np.asarray(rad, "f8")) * 618033.98875)[0]
 def pool_mat(front=False):
     """the water on the floor: nearly clear where it is thin, blue green where it is deep, foam that drifts with it"""
     m, nt, b = nodes("LeakFront" if front else "LeakPool"); L = nt.links.new; M = lambda *q, **k: pr.mth(nt, *q, **k); dep = attr(nt, "dep")
@@ -48,7 +55,7 @@ class Leak:
         nx, ny = len(leak.MX), len(leak.MY); x, y = np.meshgrid(leak.MX, leak.MY, indexing="ij"); s.co = np.stack([x, y, x * 0], -1).astype("f4"); i, j = [q.ravel() for q in np.meshgrid(np.arange(nx - 1), np.arange(ny - 1), indexing="ij")]; F = np.stack([i * ny + j, (i + 1) * ny + j, (i + 1) * ny + j + 1, i * ny + j + 1], 1)
         s.pm = pool_mat(); s.pool = pr.mesh("LeakPool", s.co.reshape(-1, 3), F.tolist(), s.pm, par); k = np.arange(nx - 1); s.front = pr.mesh("LeakFront", np.zeros((nx * 3, 3)), np.concatenate([np.stack([(r + 1) * nx + k, (r + 1) * nx + k + 1, r * nx + k + 1, r * nx + k], 1) for r in range(2)]).tolist(), pool_mat(True), par)
         for o, q in ((s.pool, (("foam", "FLOAT"), ("dep", "FLOAT"), ("ua", "FLOAT2"), ("ub", "FLOAT2"))), (s.front, (("dep", "FLOAT"), ("rim", "FLOAT")))): [o.data.attributes.new(n, t, "POINT") for n, t in q]; o.visible_shadow = False
-        s.front.data.attributes["rim"].data.foreach_set("value", np.repeat([1., .35, 0.], nx).astype("f4")); s.liq, s.fine = [pr.link(bpy.data.objects.new(n, bpy.data.meshes.new(n)), par) for n in ("LeakLiquid", "LeakFine")]; s.put(s.liq, np.zeros((1, 3)), [.001], [0]); skin(s.liq, liquid_mat()); s.drops(np.zeros((1, 3)), np.ones((1, 3)), [.001], [0.]); streaks(s.fine, water_mat())
+        s.front.data.attributes["rim"].data.foreach_set("value", np.repeat([1., .35, 0.], nx).astype("f4")); s.liq, s.fine = [pr.link(bpy.data.objects.new(n, bpy.data.meshes.new(n)), par) for n in ("LeakLiquid", "LeakFine")]; s.put(s.liq, np.zeros((1, 3)), [.001], [0]); skin(s.liq, liquid_mat()); s.drops(np.zeros((1, 3)), np.ones((1, 3)), [.001], [0.]); streaks(s.fine, drop_mat())
         for o, q in ((s.pool, W_), (s.front, -W_ - .1), (s.fine, -.5)): o.location.y = q; s.off[o.name] = q          # from far to near: Blender draws see-through things in the order of their places
         for o in (s.liq, s.fine): o.visible_shadow = False
         bpy.app.handlers.frame_change_pre.append(s.show)
@@ -57,8 +64,8 @@ class Leak:
         for n, v in (("rad", rad), ("wh", wh)):
             q = me.attributes.get(n) or me.attributes.new(n, "FLOAT", "POINT"); q.data.foreach_set("value", np.ascontiguousarray(v, "f4"))
         me.update()
-    def drops(s, P, v, rad, wh):
-        me = s.fine.data; n = len(P); me.clear_geometry(); me.vertices.add(n); me.vertices.foreach_set("co", (np.asarray(P, "f4") - np.array([0, s.off.get(s.fine.name, 0.), 0], "f4")).ravel()); sp = np.linalg.norm(v, axis=1); ln = np.minimum(sp / 30 * .15, .030); rad = np.asarray(rad); th = np.maximum(rad * np.clip((2 * rad / np.maximum(ln, 1e-4)) ** .35, .45, 1), .0008)
+    def drops(s, P, v, rad, wh, least=.0008):
+        me = s.fine.data; n = len(P); me.clear_geometry(); me.vertices.add(n); me.vertices.foreach_set("co", (np.asarray(P, "f4") - np.array([0, s.off.get(s.fine.name, 0.), 0], "f4")).ravel()); sp = np.linalg.norm(v, axis=1); ln = np.minimum(sp / 30 * .15, .030); rad = np.asarray(rad); th = np.maximum(rad * np.clip((2 * rad / np.maximum(ln, 1e-4)) ** .35, .45, 1), least)
         for n_, kind, q in (("dir", "FLOAT_VECTOR", np.asarray(v, "f4") + 1e-5), ("size", "FLOAT_VECTOR", np.stack([th, th, np.maximum(th, ln)], 1)), ("wh", "FLOAT", np.asarray(wh))): A = me.attributes.get(n_) or me.attributes.new(n_, kind, "POINT"); A.data.foreach_set("vector" if "V" in kind else "value", np.ascontiguousarray(q, "f4").ravel())
         me.update()
     def surf(s, x, y, f): return np.maximum(leak.bil(s.Z[f - 1], np.asarray(x), np.asarray(y), leak.MX[0], leak.MY[0], leak.FX * 3), 0) if s.on else 0.          # height of the water at this place
@@ -72,6 +79,9 @@ class Leak:
         lone = (alone(P[:, :3]) & (P[:, 7] > .15) & (P[:, 6] < .0145)) if len(P) else np.zeros(0, bool); L_ = P[lone] if len(P) else np.zeros((0, 8)); P = P[~lone] if len(P) else P
         if len(P): v = P[:, 3:6]; sp = np.maximum(np.linalg.norm(v, axis=1), 1e-6); st = np.minimum(sp / 30 * .22, P[:, 6] * 1.15); K = np.array([-2., -1., 0., 1., 2.]); K = K if np.quantile(P[:, 6], .95) > .0145 else K[1:4]; s.put(s.liq, (P[:, None, :3] + (v / sp[:, None] * st[:, None])[:, None] * K[None, :, None]).reshape(-1, 3), np.repeat(P[:, 6], len(K)) * np.tile(1 - .05 * abs(K), len(P)), np.repeat(P[:, 7], len(K)))
         else: s.put(s.liq, np.array([[0, 0, -900.]]), [.001], [0.])
-        D = np.concatenate([np.c_[D[:, :7], np.full(len(D), .12)] if len(D) else np.zeros((0, 8)), np.c_[L_[:, :6], L_[:, 6] * .50, L_[:, 7] * .3]])
-        if len(D): s.drops(D[:, :3], D[:, 3:6], D[:, 6], D[:, 7])
+        if not big:                                                        # close to the camera: fine drops, and the spray thins out while it flies (a drop shrinks away, it never blinks out)
+            if len(D): D = D.copy(); D[:, 6] *= np.clip((1.0 - .72 * np.clip((D[:, 7] - .10) / .38, 0, 1) - own(D[:, 6])) / .14, 0, 1) * .62
+            if len(L_): L_ = L_.copy(); L_[:, 6] *= np.where(own(L_[:, 6]) < .75, .56, 0.)
+        D = np.concatenate([np.c_[D[:, :7], np.full(len(D), .12)] if len(D) else np.zeros((0, 8)), np.c_[L_[:, :6], L_[:, 6] * .50, L_[:, 7] * .3]]); D = D[D[:, 6] > .0002]
+        if len(D): s.drops(D[:, :3], D[:, 3:6], D[:, 6], D[:, 7], .0008 if big else .00055)
         else: s.drops(np.array([[0, 0, -900.]]), np.ones((1, 3)), [.001], [0.])
