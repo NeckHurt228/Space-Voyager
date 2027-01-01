@@ -40,6 +40,10 @@ The user should never have to ask for detail or point at a wrong hand. Both list
 | Time | three days at sea and still fresh | choose a time that fits how the person looks |
 | Same object later | a board longer than the pallet it came from | measure it, and leave the gap where it was taken out |
 | Gravity and light | white lines at wall edges, things hanging in the air | close the gaps, put things on the ground |
+| Walking past things | he walks straight through a hammock, a table, a rope | measure the whole path: no point of the body nearer than 2 cm to anything he is not touching. A hammock nobody lies in hangs narrow |
+| Loose ends | a rope or net ends in the air | every end is tied to something you can see: knot, rope, hook |
+| Things on heads | from the front fine, from the side it floats behind the head | look from the front AND the side, and where the camera turns around him |
+| Big body in the sea | the chin hangs above the waves, no foam where skin meets water | `waterline()` + `collar()` in `base.py`: he rides on the wave in front of him, his lowest point always about 10 cm deep |
 
 **Look at the finished scene too, big enough.** Small contact sheets hide mistakes: at 270 pixels wide the jet through his chest looked fine. Look at every contact and every water scene at 540 pixels wide or more, every 6 to 10 pictures, and every 2 where something hits something.
 
@@ -75,7 +79,16 @@ The user should never have to ask for detail or point at a wrong hand. Both list
 - The jet pulses only a little (1 to 2 percent). More than that piles up into steps on the way down.
 - The floor fills like a real one: a puddle under the splash, a ragged edge that creeps, then a level that rises. Foam where it lands, rings around moving legs, and floating things ride on those waves.
 
-## 7. Long renders that do not get lost
+## 7. The order of work (this is where the hours go)
+One full pass takes more than six hours on a computer without a graphics card. So the long render starts only when every scene has passed:
+1. Every scene: one small picture every 12 to 14 frames on one sheet. Look at **all** rows of the table in section 2, not only at what was asked for.
+2. Every place where somebody touches, holds, passes or stands in something: enlarge it, measure it.
+3. Fix everything, in all scenes, and repeat 1 and 2 for what changed.
+4. Only then the long render, all scenes in one go. Say beforehand how long it takes, and say so before adding work nobody asked for.
+
+On the duck video the render was started first and the scenes were looked at while it ran: about 170 finished pictures had to be made again, and the user waited hours longer.
+
+## 8. Long renders that do not get lost
 - Disk: one scene's water calculation is about 1 GB and every test name writes its own caches. Delete the caches of old tests before a long render and keep at least 10 GB free. A full disk stops every program at once.
 - After a full disk: check every picture (a PNG ends with `IEND`) and every cache (size in the header against the file size) before using them.
 - Memory: Blender grows with every picture. Render in portions of 30 to 110 pictures, and run at most one check beside a render.
