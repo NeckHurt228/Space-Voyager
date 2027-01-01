@@ -8,7 +8,7 @@ The user says what is wrong in their own words, usually with a second: "at 0:23 
 3. **Look for its family.** The same mistake in other scenes, on other people? Repair all of them at once.
 4. **Change the scene program.** Change as little as possible: one pose, one path, one size. Keep the numbers of the pictures, otherwise voice and captions no longer fit.
 5. **Test.** `stills s4:300,306,312 --crop .3,.4,.7,.6` shows old and new side by side. People moved? `hands s4`. Repeat until it is right from the front *and* in motion.
-6. **Say what it costs, then do it.** `fix s4:296-330` renders only these pictures in full quality and compares the pictures beside them with the film. It refuses when the change reaches further, because there would be a jump: take the wider range it names.
+6. **Say what it costs, then do it.** `fix s4:296-330` renders only these pictures in full quality and compares the pictures beside them with the film. Under 9 they are the same, 9 to 15 nearly the same (it says where to look), above that it refuses, because there would be a jump: take the wider range it names.
 7. **Put it together.** `film`, then `check`. Only the changed stretch is built again. The version before stays as `<name>-before.mp4`.
 8. **Look** at the repaired seconds in the finished film once more, then send the whole film and name the seconds that changed.
 9. **Write it down.** A new kind of correction becomes a row in [what-the-user-taught.md](what-the-user-taught.md), and a check in [detail-and-checks.md](detail-and-checks.md) if it can be looked for. Same turn.
@@ -42,10 +42,11 @@ The finished file is enough. Put its name into `"base"` of `film.json` and the f
 |---|---|
 | Scene s3 (the wave, 0:08 to 0:13) | its water is a saved simulation of 6.4 GB that only existed on the cloud machine. Calculate it first with `blender/ducks/storm.py` (needs a C++ compiler). Captions and sounds of s3 can be changed without it, its pictures cannot. Say so honestly when they want the wave changed |
 | A repair beside untouched pictures of a finished file | the finished file is compressed, the new pictures are not. The difference is too small to see, `fix` measures it every time |
+| The start of the duck film, s1:1-54 (0:00 to 0:01.8) | the hammock got its knots after this was rendered, so the program is a little better than the film there. A repair in this stretch takes all of s1:1-54 |
 | Another graphics card | light edges and hair can differ a little. `fix` shows before and after in one sheet: look at it before `film` |
 
 ## Small things worth knowing
-- Several repairs: do all `fix` calls first, `film` once at the end.
+- Several repairs: do all `fix` calls first, `film` once at the end. The first `film` builds every stretch (4 minutes on the cloud machine), after that only the changed ones (half a minute).
 - `where` and `stills` accept `0:23`, `23.5`, `g690` (picture of the whole film) and `s4:300`. `--step 1` shows every single picture.
 - The jump is behind a whip or foam anyway: `fix ... --anyway`.
 - A wish without a place ("make it better", "more realistic"): show the three worst places you see yourself, with pictures, and ask which one first.

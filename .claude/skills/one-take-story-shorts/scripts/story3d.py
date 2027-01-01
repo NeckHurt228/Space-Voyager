@@ -228,8 +228,9 @@ def c_draft(o):
 
 # ---------------------------------------------------------------- repairs
 def differ(a, b):
-    """how much two pictures differ for the eye: soft little versions, so that fine grain and video compression do not count"""
-    import numpy as np, cv2; s = [cv2.GaussianBlur(cv2.resize(np.ascontiguousarray(v), (270, 480), interpolation=cv2.INTER_AREA), (0, 0), 2.5).astype("f4") for v in (a, b)]; d = np.abs(s[0] - s[1]).max(2); return float(np.percentile(d, 99.7))
+    """how much two pictures differ for the eye: soft little versions, so that fine grain and video compression do not count. Also says where the most"""
+    import numpy as np, cv2; s = [cv2.GaussianBlur(cv2.resize(np.ascontiguousarray(v), (270, 480), interpolation=cv2.INTER_AREA), (0, 0), 2.5).astype("f4") for v in (a, b)]; d = np.abs(s[0] - s[1]).max(2); y, x = np.unravel_index(d.argmax(), d.shape)
+    return float(np.percentile(d, 99.7)), ("top", "middle", "bottom")[min(2, 3 * y // 480)] + " " + ("left", "centre", "right")[min(2, 3 * x // 270)]
 
 
 def c_fix(o):
@@ -243,7 +244,7 @@ def c_fix(o):
         for n in edge:
             g = f.start[i] + n; k = f.source(g); old = grab(f, g, k == "base"); q = new(n)
             if k == "base": q = ready(n)
-            v = differ(q, old); print(f"   picture {n} beside the repair: difference {v:.1f} " + ("(the same)" if v < 9 else "(NOT the same)")); v < 9 or wide.append(n)
+            v, at = differ(q, old); print(f"   picture {n} beside the repair: difference {v:.1f} " + ("(the same)" if v < 9 else f"(nearly the same, most at the {at}: look there in the film, a wider range is cleaner)" if v < 15 else f"(NOT the same, most at the {at})")); v < 15 or wide.append(n)          # a moved arm gives 30 to 100
         show = sorted({a, b, *np.linspace(a, b, min(6, len(w))).round().astype(int).tolist()}); print("   before and after:", sheet(os.path.join(f.work, "look", f"fix-{i}-{a}-{b}.jpg"), [[(f"{i}:{n} before", grab(f, f.start[i] + n, f.source(f.start[i] + n) == "base") if f.source(f.start[i] + n) else None) for n in show], [(f"{i}:{n} after", ready(n)) for n in show]], crop=o.crop))
         if wide and not o.anyway: print(f"   NOT put into the film: the change reaches further than {a}-{b}, there would be a jump. Take a wider range on the side of picture {' and '.join(map(str, wide))} (a pose lasts until the next one in the beats list), or the whole scene: fix {i}. If the jump is hidden by a join: --anyway"); continue
         keep = os.path.join(f.work, "before", i); os.makedirs(keep, exist_ok=True); home = os.path.dirname(f.png(i, 1)); os.makedirs(home, exist_ok=True)

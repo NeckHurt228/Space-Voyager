@@ -32,7 +32,7 @@ This repo is an editing assistant for military / airsoft POV clip Shorts.
   Read it before every script and before every first test picture. A new correction gets its own row there in the same turn: the user must never have to say something twice.
 - **Where 3D videos are rendered:** from the video after the duck raft on, on the user's own Windows PC (RTX 4060 Ti with 8 GB, 32 GB RAM), in a local session in the
   folder "3D animations", not on a cloud machine. Cloud sessions may write scripts, build and test single pictures. If a session is not on that PC, say so before any long render.
-  First time there: `story3d.py doctor`, `data`, `speed`, tell the user the measured time. Ask before installing anything.
+  First time there: follow `START-ON-PC.md` from top to bottom (`story3d.py doctor`, `data`, `speed`, one test repair), tell the user the measured time. Ask before installing anything.
   Two copies of this project exist then (PC and GitHub). Before work: `git pull`. After every correction: commit, and push if GitHub lets you, otherwise tell the user that the lesson is only on the PC so far.
 - **Sound in 3D Shorts:** recorded, realistic effects on the exact picture. Never generated noise for wind or water: the user heard it as "a broken tv".
 - **Transcripts of other videos:** the user wants the `claude-transcribe` plugin. On a new cloud machine run `bash tools/setup_claude_transcribe.sh` once.
