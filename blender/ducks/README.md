@@ -19,7 +19,7 @@ The whole Short of `stories/duck-raft.md`: 2191 pictures, 73.0 seconds, 30 per s
    Blender's memory grows with every full-size picture. With 16 GB the system stops it ("exited with code -9") after 100 to 200 pictures. Nothing is lost: run the same command again until the log says `"ok": true`. The shirt is stored per picture, so there is no jump.
 4. `words_full.py transcript.json words_full.json`: one caption per word of the recorded voice.
 5. `film.py folder silent.mp4`: motion blur, joins (whip pan, foam, dark water), edge smoothing, captions. About 9 minutes at full size. Never at the same time as Blender: together they run out of memory. It also takes a range (`1080x1920 246 387`), so a scene can be replaced without doing the rest again; end a piece only at a join (245, 387, 933, 1171, 1354, 1594, 1872) and join the pieces with `ffmpeg -f concat -c copy`.
-6. `sound_real.py mix.wav voice.wav folder`: the sound from recordings, each on its picture, lowered under the voice (list below). Then join picture and sound with ffmpeg at -14 LUFS.
+6. `sound_real.py mix.wav voice.wav folder --keep` (use the voice with the new "drift" line, not the first recording): the sound from recordings, each on its picture, lowered under the voice (list below). Then join picture and sound with ffmpeg at -14 LUFS.
 
 0. Before all this, once: `surfaces.py ../surfaces` paints the textures (hull, deck, rust, cardboard, concrete, foam and so on) that `models.py` reads. `show.py` shows one model alone (`--arg what=ship|shark|box|harbor|can|pal`).
 

@@ -40,7 +40,9 @@ def knock(s, f, lev, i=0, pan=0., rate=1.): a, d = ((.17, .42), (.59, .45), (1.0
 # ---- s1 the harbor, he snores, the friend counts outside
 bed("s1", 1, "s2", 2, "harbor", -37, .3, 9.7, 70, 6000, .05, .15)
 for f, g in ((3, -21), (40, -27)): ev("s1", f, "snore", g, .80, 1.35, .82, 70, 4500, -.15, 1., .06, .25)
-whoosh("s1", 47, -31)
+whoosh("s1", 21, -32); whoosh("s1", 49, -31)
+for i, f in enumerate((28, 40, 52)): ev("s1", f + 1, "pop", -25, .05, .30, .07, 90, 6000, -.25, (1.25, 1.4, 1.58)[i], .004, .08)          # 8, 9, 10 pop up over the friend (COUNT in s1.py)
+for f, a in ((64, .18), (70, .88)): ev("s1", f, "steps", -31, a, .30, a + .07, 70, 5000, -.2, 1., .01, .1)          # he turns round on the concrete
 # ---- s2 inside the box at sea, the ship from outside, his fists on the steel
 bed("s2", 1, "s3", 1, "ocean", -37, 0, 12, 45, 700, .1, .1); bed("s2", 24, "s2", 78, "ocean", -35, 0, 12, 80, 4000, .3, .4); ev("s2", 12, "creak", -25, 1.4, 1.7, 1.9, 60, 3000, .2, 1., .2, .5)
 for f in (1, 28, 66): whoosh("s2", f)
