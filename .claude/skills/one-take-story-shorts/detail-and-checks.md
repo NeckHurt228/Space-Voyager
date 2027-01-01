@@ -74,3 +74,10 @@ The user should never have to ask for detail or point at a wrong hand. Both list
 - We render with one sample per pixel: see-through things need the mode "BLENDED" (`props.blend`). "DITHERED" turns water into grey gravel.
 - The jet pulses only a little (1 to 2 percent). More than that piles up into steps on the way down.
 - The floor fills like a real one: a puddle under the splash, a ragged edge that creeps, then a level that rises. Foam where it lands, rings around moving legs, and floating things ride on those waves.
+
+## 7. Long renders that do not get lost
+- Disk: one scene's water calculation is about 1 GB and every test name writes its own caches. Delete the caches of old tests before a long render and keep at least 10 GB free. A full disk stops every program at once.
+- After a full disk: check every picture (a PNG ends with `IEND`) and every cache (size in the header against the file size) before using them.
+- Memory: Blender grows with every picture. Render in portions of 30 to 110 pictures, and run at most one check beside a render.
+- Save every picture the moment it is finished. Otherwise a stop at picture 52 of 55 throws away all 52.
+- If a fix changes a person's clothes, render the whole scene again. Old and new pictures side by side make the hem jump.
