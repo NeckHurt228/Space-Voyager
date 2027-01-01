@@ -17,9 +17,10 @@ def PRESS(f):
     if f < BED[0]: x, y = bpos(f); return [(x, y, .30, .10), (*MAST, .14, .06)]
     return [(0, -.1, .55, .05), (*MAST, .14, .06)]
 ANG = lambda f: float(path([(1, 17), (LIFT, 17), (75, 30), (80, 34), (89, 62), (THUNK, 90)], f)); HS = 1.42                            # the board: angle over the ground, and where he holds it
+BACK, SIDE, FACE_ = .39, lambda f: lerp(.20, .15, sm(84, 94, f)), 25                 # how far behind the place he holds, how far beside the board, how much he turns to it. Closer, and his right arm has to go through his own chest
 def bpos(f):
     if f < JOIN: return tuple(path([(1, (.05, -1.95)), (UPP, (.05, -1.95)), (22, (.05, -1.86)), (28, (.05, -1.86)), (36, (.05, -1.70)), (40, (.05, -1.70)), (TOPP, (.05, -1.56)), (59, (.05, -1.54))], f))
-    w = np.array([-HS * math.cos(rad(ANG(f))) - .27, MAST[1] - .215]); q = path([(1, (-.05, .34)), (FILL, (-.05, .34)), (FILL + 14, (-.42, -.12)), (195, (-.42, -.12))], f); return tuple(lerp(w, np.array(q, float), sm(THUNK + 3, TIE - 1, f)))
+    w = np.array([-HS * math.cos(rad(ANG(f))) - BACK, MAST[1] - SIDE(f)]); q = path([(1, (-.05, .34)), (FILL, (-.05, .34)), (FILL + 14, (-.42, -.12)), (195, (-.42, -.12))], f); return tuple(lerp(w, np.array(q, float), sm(THUNK + 3, TIE - 1, f)))
 for f in range(1, NF + 1): X[f - 1] = tri(f, *moved(IM(f), *IS.local(f, PRESS(f))), IS.size)
 flock("Island9", X)
 BM, TM = Tr(0, -.32, topz - .06), Tr(0, -.56, topz - .09); heap("Bed", bed(), BED, BM, IM); heap("Throne", throne(), THR, TM, IM); KING = oneduck(None, .185)
@@ -52,11 +53,11 @@ SIT = dict(hip=(0, -.04, -.42), tL=(.10, .40, .04), tR=(.12, .34, .02), kn=(.55,
 zt = lambda x, y: float(dome(math.hypot(x, y))) - .075
 def where(f):
     if f < BED[0]:
-        x, y = bpos(f); ya = -4 if f < JOIN else 90 + 82 * sm(THUNK + 3, TIE - 2, f) - 178 * sm(FILL + 2, FILL + 12, f); return IM(f) @ Tr(x, y, zt(x, y) + .03 * abs(math.sin((f - 66) * .628)) * (JOIN < f < THUNK)) @ Rz(ya)
+        x, y = bpos(f); ya = -4 if f < JOIN else 90 + FACE_ + (82 - FACE_) * sm(THUNK + 3, TIE - 2, f) - 178 * sm(FILL + 2, FILL + 12, f); return IM(f) @ Tr(x, y, zt(x, y) + .03 * abs(math.sin((f - 66) * .628)) * (JOIN < f < THUNK)) @ Rz(ya)
     if f < THR[0]: return IM(f) @ BM @ Tr(.80, .02, .32) @ LIEB
     return IM(f) @ TM @ Tr(0, -.12, .06) @ Rz(0)
 LIEB = Matrix.LocRotScale(None, Matrix(((0, 0, -1), (1, 0, 0), (0, -1, 0))), None).to_4x4()                          # on his back, head to the left, feet to the right
-FAR = []; EXTRA_ = human.EXTRA.setdefault("gap", {}); PALM = .020                                             # from the middle of the hand to the skin of the palm
+FAR = []; EXTRA_ = human.EXTRA.setdefault("gap", {}); PALM = .025                                             # from the middle of the hand to the skin of the palm
 def mix(q, g, k): return {**q, **{n: tuple(lerp(np.array(q[n], float), np.array(g[n], float), k)) for n in ("hL", "hR")}}
 def fix(q, f):
     g = None
