@@ -180,7 +180,37 @@ def perform(H, beats, fix=None, blinks=(), seed=0., life=1., cloth_on=True, fold
             q = Q[f - s]; H.Q[f] = q; H.apply(q, f)
             for o, bone, rest, turn in H.fixed: H.place(o, bone, rest, turn); o.keyframe_insert("location", frame=f); o.keyframe_insert("rotation_euler", frame=f)
     hold(H.root)
-    if cloth_on and a.get("cloth", "1") != "0": H.ob["cloth"] = cloth.dress(H, "outfit_male_casualsuit04", 0, range(1, NF + 1), os.path.join(CACHE, folder), starts=tuple(b[0] - 1 for b in beats[1:]), **getattr(H, "cloth_kw", {}))          # H.cloth_kw = dict(ease=.0105): more room, for fast turns where skin comes through the collar
+    if cloth_on and a.get("cloth", "1") != "0": H.ob["cloth"] = cloth.dress(H, "outfit_male_casualsuit04", 0, range(1, NF + 1), os.path.join(CACHE, folder), starts=tuple(b[0] - 1 for b in beats[1:]), **getattr(H, "cloth_kw", {})); pants(H); over(H)          # H.cloth_kw = dict(ease=.0105): more room, for fast turns where skin comes through the collar
+def pants(H, deep=.013):
+    """the trousers under the shirt go a little inwards, more the further they are under it: bending and big steps would push them through the cloth"""
+    from mathutils.kdtree import KDTree
+    sh = H.ob["cloth"].data; P = cloth.co(sh); dh = np.empty(len(P), "f4"); sh.attributes["dhem"].data.foreach_get("value", dh); t = KDTree(len(P)); [t.insert(p, i) for i, p in enumerate(P.tolist())]; t.balance(); me = H.ob["outfit_male_casualsuit04"].data; X = cloth.co(me); N = np.empty(len(X) * 3, "f4"); me.vertex_normals.foreach_get("vector", N); N = N.reshape(-1, 3); H.pants0 = X.copy(); H.under = np.zeros(len(X))
+    for i, p in enumerate(X.tolist()):
+        _, j, d = t.find(p)
+        if d < .06: H.under[i] = dh[j]
+    u = np.clip((H.under - .004) / .030, 0, 1); X = X - N * (deep * u * u * (3 - 2 * u))[:, None]; assert me.shape_keys is None; me.vertices.foreach_set("co", X.ravel()); me.update(); human.EXTRA.setdefault("people", []).append(H); print("KIT trousers under the shirt:", int((u > 0).sum()), "points")
+def over(H, gap=.0045, reach=.055):
+    """the shirt lies on the trousers: wherever a thigh or the seat pushes up under the hem, the cloth is lifted out, and its neighbours go along softly"""
+    import struct; from mathutils.bvhtree import BVHTree
+    sh, tr = H.ob["cloth"], H.ob["outfit_male_casualsuit04"]; md = next(m for m in sh.modifiers if m.type == "MESH_CACHE"); path = md.filepath[:-4] + "_over1.pc2"
+    if not os.path.exists(path):
+        raw = open(md.filepath, "rb").read(); n, fr = struct.unpack("<i", raw[16:20])[0], struct.unpack("<i", raw[28:32])[0]; X = np.frombuffer(raw[32:], "<f4").reshape(fr, n, 3).copy(); dh = np.empty(n, "f4"); sh.data.attributes["dhem"].data.foreach_get("value", dh); low = np.nonzero(dh < .20)[0]; E = np.empty(len(sh.data.edges) * 2, int); sh.data.edges.foreach_get("vertices", E); E = E.reshape(-1, 2); deg = np.bincount(E.ravel(), minlength=n)[:, None]; keep = sc.frame_current; worst, seen = [0, 0., 0], []
+        mean = lambda D: np.stack([np.bincount(E[:, 0], D[E[:, 1], k], n) + np.bincount(E[:, 1], D[E[:, 0], k], n) for k in range(3)], 1) / deg
+        for f in range(1, fr + 1):
+            sc.frame_set(f); ev = tr.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = ev.to_mesh(); V = np.empty(len(m.vertices) * 3, "f4"); m.vertices.foreach_get("co", V); M = np.array(sh.matrix_world.inverted() @ ev.matrix_world); V = V.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]; T = BVHTree.FromPolygons(V.tolist(), [q.vertices[:] for q in m.polygons]); ev.to_mesh_clear(); P = X[f - 1].astype(float); hit = 0
+            for round_ in range(3):
+                D = np.zeros((n, 3))
+                for i in low.tolist():
+                    l, no, _, d = T.find_nearest(P[i].tolist(), reach)
+                    if l is None: continue
+                    s = sum((P[i, k] - l[k]) * no[k] for k in range(3))
+                    if s < gap: D[i] = [no[k] * (gap - s) for k in range(3)]; hit += s < -.001 and not round_; worst = max(worst, [round(-s * 1000), f, i]) if not round_ else worst
+                if not D.any(): break
+                for _ in range(3): A = mean(D); u, v = np.linalg.norm(D, axis=1), np.linalg.norm(A, axis=1) * .85; D = np.where((u < v)[:, None], A * .85, D)
+                P += D
+            X[f - 1] = P; worst[2] = 0; seen += [f] if hit > 2 else []
+        sc.frame_set(keep); tmp = f"{path}.{os.getpid()}"; open(tmp, "wb").write(raw[:32] + X.astype("<f4").tobytes()); os.replace(tmp, path); print("KIT shirt lifted off the trousers, deepest (mm, picture)", worst[:2], "pictures:", " ".join(f"{g[0]}-{g[-1]}" for g in np.split(np.array(seen), np.nonzero(np.diff(seen) > 1)[0] + 1)) if seen else "none")
+    md.filepath = path
 def local(H, p): return np.array(H.M.inverted() @ Vector(np.asarray(p, float).tolist()))          # a place in the world, seen from the person
 def handmix(H, q, sd, wrist, turn, curl, k):
     """k = 0: the hand of this pose, 1: this hand (place of the wrist, turn, fingers) exactly, in between: on the way there"""

@@ -17,6 +17,31 @@ LIM = human.WRIST
 def wrist(H, D, sd):
     """(bend, side, twist) of one wrist, measured against the real forearm"""
     return human.wrist_angles(H.L[sd], D["_low." + sd], D["wrist." + sd])
+LEG = {"thigh": ("upperleg01", "lowerleg01"), "shin": ("lowerleg01", "foot")}
+def thick(H, a, b, u0=.15, u1=.9):
+    """(radius at the start, radius at the end) of a limb, measured on his own skin"""
+    V = np.asarray(H.Vb if hasattr(H, "Vb") else H.V, float)[:13380]; p, q = H.h[a], H.h[b]; d = q - p; l = np.linalg.norm(d); d = d / l; t = (V - p) @ d / l; r = np.linalg.norm(V - p - np.outer(t * l, d), axis=1); out = []
+    for c in (u0 + .12, u1 - .12): m = (abs(t - c) < .12) & (r < .13 * H.height / 1.5); out.append(float(np.median(r[m])) if m.sum() > 5 else .04)
+    return out
+def seg(p0, p1, q0, q1, n=9):
+    """closest pair of two straight pieces: (distance, place on the first 0..1, place on the second 0..1)"""
+    u = np.linspace(0, 1, n); A = p0 + np.outer(u, p1 - p0); d = q1 - q0; t = np.clip((A - q0) @ d / max(d @ d, 1e-9), 0, 1); r = np.linalg.norm(A - q0 - np.outer(t, d), axis=1); i = int(r.argmin()); return float(r[i]), float(u[i]), float(t[i])
+def cross(H, Q, tol=.012):
+    """where a forearm or hand goes through a leg, or through the other arm: {(arm, what): {picture: depth in mm}}. 12 mm are free, that is soft flesh and cloth"""
+    R = {}; h = H.h
+    for sd in "LR":
+        R["leg" + sd] = {n: thick(H, f"{a}.{sd}", f"{b}.{sd}") for n, (a, b) in LEG.items()}; R["arm" + sd] = thick(H, "lowerarm01." + sd, "wrist." + sd)
+    out = {}
+    for f in sorted(Q):
+        D, X = H.solve(Q[f][0]); tip = {sd: X["wrist." + sd] + D["wrist." + sd] @ H.L[sd]["f"] * .11 * H.height / 1.5 for sd in "LR"}; arm = {sd: [(X["lowerarm01." + sd], X["wrist." + sd], R["arm" + sd]), (X["wrist." + sd], tip[sd], (.022, .018))] for sd in "LR"}
+        for sd in "LR":
+            T = [(f"{n} {s2}", X[f"{a}.{s2}"], X[f"{b}.{s2}"], R["leg" + s2][n]) for s2 in "LR" for n, (a, b) in LEG.items()] + ([("other arm", *arm["R"][0]), ("other hand", *arm["R"][1])] if sd == "L" else [])
+            for what, (p0, p1, r) in zip(("forearm", "hand"), arm[sd]):
+                for name, q0, q1, rq in T:
+                    d, u, v = seg(p0, p1, q0, q1); deep = r[0] + (r[1] - r[0]) * u + rq[0] + (rq[1] - rq[0]) * v - d - tol
+                    if name == "other hand" and what == "hand": deep -= .03          # hands may hold each other
+                    if deep > 0: k = (f"{what} {sd}", name); out.setdefault(k, {})[f] = round(deep * 1000)
+    return out
 def over(a): return [max(0, lo - x, x - hi) for x, (lo, hi) in zip(a, (LIM["bend"], LIM["side"], LIM["twist"]))]
 def turn(A, B): return math.degrees(math.acos(np.clip((np.trace(A.T @ B) - 1) / 2, -1, 1)))
 def measure(H, Q, starts=None):
@@ -54,6 +79,9 @@ if __name__ == "__main__":
                     if runs and f - runs[-1][1] <= 3: runs[-1][1] = f
                     else: runs.append([f, f])
                 if runs: print(f"{os.path.basename(path)[:-4]:4s} {name} {'left ' if sd == 'L' else 'right'}: arm inside his own body in", [f"{i}-{j} ({max(inside(H, *H.solve(Q[f][0]), sd, TO) for f in range(i, j + 1)):.0f} mm)" for i, j in runs])
+            for (arm_, what), v in cross(H, Q).items():
+                f_ = np.array(sorted(v)); g = [q for q in np.split(f_, np.nonzero(np.diff(f_) > 1)[0] + 1) if max(v[i] for i in q) > 6]
+                if g: print(f"{os.path.basename(path)[:-4]:4s} {name} {arm_} goes through {what}:", [f"{q[0]}-{q[-1]} ({max(v[i] for i in q)} mm)" for q in g])
             for sd in "LR":
                 m = M[sd]; o = np.array([over(r[1:4]) for r in m]); bad = o.max(1) > 8; fast = m[:, 4] > 45; runs = []
                 for i in np.nonzero(bad | fast)[0]:
