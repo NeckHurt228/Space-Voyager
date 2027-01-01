@@ -2,46 +2,20 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from base import *
 import models as md, room
-WL = -6.9; HIT, S0, EDGE = 32, 62, 90                             # wave at the hull, box starts to slide, middle of the box over the edge
+import storm                                                     # how ship and container move: the same numbers the water simulation uses
+WL, HIT, S0, EDGE, FI, XI, roll = storm.WL, storm.HIT, storm.S0, storm.EDGE, storm.FI, storm.XI, storm.roll; M4 = lambda m: Matrix(m.tolist())
 Ry = lambda d: Matrix.Rotation(rad(d), 4, "Y"); Rz = lambda d: Matrix.Rotation(rad(d), 4, "Z"); Tr = lambda *p: Matrix.Translation(p)
-roll = lambda f: float(path([(1, 1.), (20, -8.), (30, -5.), (60, 35.), (84, 33.), (118, 6.), (142, 9.)], f)); heave = lambda f: 2.4 * bell(44, 15, f)
-SHIPM = lambda f: Tr(-2.6, 0, WL + heave(f)) @ Ry(roll(f)) @ Tr(2.6, 0, -WL)
-slide = lambda f: 6.1 * (max(0, f - S0) / (EDGE - S0)) ** 2
-M0 = SHIPM(EDGE) @ Tr(slide(EDGE), 0, 0); c0 = np.array(M0 @ Vector((0, 0, 1.3))); c1 = np.array(SHIPM(EDGE - 1) @ Tr(slide(EDGE - 1), 0, 0) @ Vector((0, 0, 1.3))); v0 = (c0 - c1) * 30 * .92; T_ = lambda f: (f - EDGE) / 30
-fall = lambda t: c0 + v0 * t + np.array([0, 0, -4.905 * t * t]); ti = next(t for t in np.arange(0, 3, .005) if fall(t)[2] < WL + 1.35); FI = EDGE + ti * 30; vi = v0[2] - 9.81 * ti; print("KIT impact at", round(FI, 1), fall(ti).round(2))
-def boxm(f):
-    if f <= EDGE: return SHIPM(f) @ Tr(slide(f), 0, 0)
-    t = T_(f); w = 62.; ang = roll(EDGE) + w * min(t, ti)
-    if t <= ti: p = fall(t)
-    else: q = t - ti; e = math.exp(-2.3 * q); p = fall(ti) + np.array([v0[0] * (1 - math.exp(-3 * q)) / 3, 0, 0]); p[2] = WL + .95 + e * ((fall(ti)[2] - WL - .95) * math.cos(4.2 * q) + (vi * .55) / 4.2 * math.sin(4.2 * q)); ang = 4 + (ang - 4) * math.exp(-1.5 * q) * math.cos(2.6 * q)
-    return Tr(*p) @ Ry(ang) @ Rz(5 * min(1, t)) @ Tr(0, 0, -1.3)
-XI = fall(ti)
-# ---- the wave: a wall of water that runs in from the left, curls over and breaks against the hull
-HW = 13.6; front = lambda f: -11.6 + 1.35 * (f - HIT) if f <= HIT else -11.6 + 6.5 * (1 - math.exp(-(f - HIT) / 9))
-tall = lambda f: min(1., .72 + f / 60.) * (1 if f <= HIT else math.exp(-((f - HIT) / 11.) ** 1.4)); along = lambda y: .16 + .84 * np.clip((np.asarray(y, float) + 21.) / 15., 0, 1) ** 1.5 * np.clip((95 - np.asarray(y, float)) / 45., 0, 1)
-def wave(x, y, f):
-    """the swell under the breaker: it lifts the sea around the wave"""
-    d = np.asarray(x) + .10 * np.asarray(y) - (-11 + 1.35 * (f - HIT)); h = np.where(d > 0, np.exp(-(d / 5.) ** 2), np.exp(-(d / 14.) ** 2)); return h * HW * .36 * (.35 + .65 * along(y)) * (1 - .62 * np.clip((np.asarray(x) + 13) / 12., 0, 1)) * min(1., .55 + f / 45.) - 1.3 * np.exp(-((d - 10) / 6.) ** 2)
-wave.key = "wave7"; SE = Sea(2.4, rings=((FI, .8, XI[0] + 1.4, 0.), (FI + 9, .5, XI[0] + 1.4, 0.)), extra=wave, seed=157 / 30.); SE.sheet(c=(-6, 0), r0=.8, r1=80, n1=150, S=216, level=WL, mat=pr.sea_mat(WL, 1.6, (-.7, 5.5), 5., 4., ("#0C3E63", "#2394B2", "#072B4D"), (float(XI[0]) + 1.4, 0.))); clockwork([SE.ob.data.materials[0]])
-def breaker():
-    """cross section: back, crest, lip that throws itself forward, hollow face, toe. Between "still smooth" and "breaking" every stretch of the wave does its own thing"""
-    A_ = np.array([(-2.9, -.03), (-1.7, .16), (-.95, .46), (-.42, .80), (-.12, .97), (.06, 1.), (.15, .95), (.21, .86), (.26, .74), (.32, .60), (.40, .44), (.52, .27), (.70, .12), (1.0, .02), (1.7, -.04)]); B_ = np.array([(-2.9, -.03), (-1.7, .17), (-.92, .50), (-.36, .86), (-.02, 1.01), (.26, .99), (.47, .85), (.57, .66), (.49, .70), (.31, .79), (.13, .66), (.08, .40), (.22, .15), (.60, .01), (1.5, -.04)]); r = np.random.default_rng(3)
-    def fine(P, m=8):
-        Q = np.concatenate([P[:1] * 2 - P[1:2], P, P[-1:] * 2 - P[-2:-1]]); o = []
-        for i in range(len(P) - 1):
-            for u in np.arange(m) / m: a0, b0, c0, d0 = Q[i:i + 4]; o.append(.5 * (2 * b0 + (c0 - a0) * u + (2 * a0 - 5 * b0 + 4 * c0 - d0) * u * u + (3 * b0 - a0 - 3 * c0 + d0) * u ** 3))
-        return np.array(o + [P[-1]])
-    A, B = fine(A_), fine(B_); nu = len(A); ys = np.concatenate([np.linspace(-34, -2, 118), np.geomspace(1, 82, 84) - 3.]); nv = len(ys); n1 = lambda k, p: sum(np.sin(ys * k * q + p * q * 1.7 + q) / q for q in (1, 2.3, 4.1)) / 1.7; u_ = np.linspace(0, 1, nu); lipz = np.exp(-((u_ - .50) / .075) ** 2); face = np.exp(-((u_ - .72) / .12) ** 2); calm = (lambda q: q * q * (3 - 2 * q))(np.clip((u_ - .53) / .10, 0, 1))[None]; SX, SZ = r.uniform(0, 6.28, 12), r.uniform(0, 6.28, 12); X = np.zeros((NF, nu * nv, 3), "f4")
-    for f in range(1, NF + 1):
-        H = HW * tall(f) * along(ys); br = np.clip(.30 + .020 * f + .30 * n1(.17, 1.) + .35 * np.clip((ys + 16) / 14, -1, 1), 0, 1) * np.clip(along(ys) * 1.4 - .3, 0, 1); br = br * br * (3 - 2 * br); P = A[None] * (1 - br)[:, None, None] + B[None] * br[:, None, None]; rag = .055 * n1(1.9, f * .11) + .035 * n1(4.7, f * .23 + 2); x = P[..., 0] + lipz[None] * (rag * br)[:, None] + face[None] * (.030 * n1(1.3, 3. - f * .05))[:, None]; z = P[..., 1] + lipz[None] * (.6 * rag * br)[:, None]; rip = sum(np.sin(ys[:, None] * (1.1 + .45 * i) + u_[None] * (31 + 7 * i) - f * (.35 + .05 * i) + SX[i]) * (.010 / (1 + .35 * i)) for i in range(7)); z = z + rip * np.clip(P[..., 1] * 2, 0, 1) * (1 - .88 * calm)
-        c = front(f) - .10 * ys + .9 * n1(.10, .5); wx = c[:, None] + x * H[:, None] * (1.12 if f <= HIT else 1.12 + .5 * (1 - tall(f))); hull = ys > -3.4; wx = np.where(hull[:, None] & (f > HIT - 12), np.minimum(wx, -11.25), wx); base = SE.z(c - 1.2 * H, ys, f) * .35; X[f - 1] = np.stack([wx, np.broadcast_to(ys[:, None], wx.shape), WL + base[:, None] * np.clip(1 - P[..., 1], 0, 1) + z * H[:, None] - .9 * (1 - np.clip(P[..., 1] * 5, 0, 1)) - 6. * np.clip((u_[None] - .87) / .1, 0, 1)], -1).reshape(-1, 3)
-    m, nt, b = nodes("Breaker"); L = nt.links.new; ti = pr.val(nt, 0., "time"); su, hg = attr(nt, "su"), attr(nt, "hg"); sp_ = nt.nodes.new("ShaderNodeSeparateXYZ"); L(nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"], sp_.inputs[0]); yy = sp_.outputs[1]
-    def foam(kx, ky, sx, off):
-        cb = nt.nodes.new("ShaderNodeCombineXYZ"); L(pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", yy, kx), off), cb.inputs[0]); L(pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", su, ky), pr.mth(nt, "MULTIPLY", ti, sx)), cb.inputs[1]); im = md.pic(nt, "foam.png", cb.outputs[0], True); return md.rgb3(nt, im.outputs[0])
-    st, st2, la = foam(.085, 1.1, .10, 0.), foam(.21, 2.6, .16, .3), foam(.10, 1.7, .06, .6); tex = pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", st[1], .6), pr.mth(nt, "MULTIPLY", st2[1], .4)); lac = pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", la[0], .65), pr.mth(nt, "MULTIPLY", st2[0], .35)); band = lambda c_, w, k: pr.mth(nt, "MULTIPLY", pr.mth(nt, "EXPONENT", pr.mth(nt, "MULTIPLY", pr.mth(nt, "POWER", pr.mth(nt, "DIVIDE", pr.mth(nt, "SUBTRACT", su, c_), w), 2.), -1.)), k)
-    lip = pr.mth(nt, "MULTIPLY", pr.mth(nt, "ADD", band(.44, .10, .85), band(.56, .06, .55)), rng(nt, hg, .10, .45)); toe = pr.mth(nt, "MULTIPLY", rng(nt, su, .80, .90), .30); back = pr.mth(nt, "MULTIPLY", rng(nt, su, .36, .10), .36); amt = pr.mth(nt, "MAXIMUM", pr.mth(nt, "MAXIMUM", lip, toe), pr.mth(nt, "MAXIMUM", back, pr.mth(nt, "MULTIPLY", rng(nt, su, .58, .66), .20))); mask = rng(nt, pr.mth(nt, "ADD", pr.mth(nt, "MAXIMUM", tex, pr.mth(nt, "MULTIPLY", lac, rng(nt, su, .60, .34))), amt), .96, 1.26); deep = mix(nt, rng(nt, su, .92, .62), "#0A3A57", "#0F6580"); c = mix(nt, pr.mth(nt, "MULTIPLY", band(.50, .17, 1.), rng(nt, tex, .1, .9, .75, 1.)), deep, "#37B3B4"); c = mix(nt, rng(nt, su, .36, .12), c, "#0C4666"); c = mix(nt, pr.mth(nt, "MULTIPLY", rng(nt, st[1], .35, .8), .13), c, "#6CC6CF"); c = mix(nt, mask, c, "#E6EFF3"); L(c, b.inputs["Base Color"]); L(c, b.inputs["Emission Color"]); L(pr.mth(nt, "ADD", .08, pr.mth(nt, "MULTIPLY", band(.52, .14, 1.), .30)), b.inputs["Emission Strength"]); hol = rng(nt, su, .55, .63); c = mix(nt, pr.mth(nt, "MULTIPLY", hol, .80), c, mix(nt, rng(nt, su, .86, .60), "#0B4A63", mix(nt, rng(nt, tex, .25, .75), "#2C9CA3", "#58BDBB"))); L(c, b.inputs["Base Color"]); L(c, b.inputs["Emission Color"]); L(pr.mth(nt, "ADD", rng(nt, mask, 0, 1, .10, .7), pr.mth(nt, "MULTIPLY", hol, .30), clamp=True), b.inputs["Roughness"]); L(pr.mth(nt, "SUBTRACT", .55, pr.mth(nt, "MULTIPLY", hol, .40)), b.inputs["Specular IOR Level"]); bump(nt, b, pr.mth(nt, "MULTIPLY", pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", tex, .5), pr.mth(nt, "MULTIPLY", mask, .6)), pr.mth(nt, "SUBTRACT", 1., pr.mth(nt, "MULTIPLY", hol, .85))), .45, .22)
-    o = pr.mesh("Breaker", X[0], [(j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i)[::-1] for j in range(nv - 1) for i in range(nu - 1)], m); [o.data.attributes.new(k, "FLOAT", "POINT").data.foreach_set("value", v.astype("f4")) for k, v in (("su", np.tile(u_, nv)), ("hg", np.repeat(along(ys), nu)))]; p = os.path.join(CACHE, f"Breaker_{a.get('name', 's3')}.pc2"); sea.pc2(p, X); pr.cache_mod(o, p); o.visible_shadow = False; clockwork([m], .5); q0 = int(np.argmax(B[:, 0] * (u_ < .62) * (u_ > .3))); return o, X.reshape(NF, nv, nu, 3)[:, :, q0], X.reshape(NF, nv, nu, 3)[:, :, int(.36 * nu)], ys
-BK, LIP, CREST, YS = breaker(); show([BK], (1, HIT + 40))
+SHIPM = lambda f: M4(storm.SHIPM(f)); boxm = lambda f: M4(storm.boxm(f))
+if a.get("dump"):                                               # the stacked containers and the bridge as boxes for the simulation, in the ship's own coordinates
+    import json; SH = md.ship(); bpy.context.view_layer.update(); O = []
+    for o in tree(*[q for q in SH.children_recursive if q.name.startswith("Cargo")]):
+        if o.type == "MESH" and len(o.data.vertices): P = np.array([o.matrix_world @ v.co for v in o.data.vertices]); O.append((P.min(0), P.max(0)))
+    O = [((l + h) / 2, (h - l) / 2) for l, h in O if (h - l).min() > 1.5]; yb = 62. - 16; O += [(np.array((0, yb, 4.9)), np.array((6.9, 2.6, 4.9))), (np.array((0, yb - .3, 11.)), np.array((5.3, 2.4, 1.2)))]; open(a.get("dump"), "w").write(json.dumps([(c.round(3).tolist(), h.round(3).tolist()) for c, h in O])); sys.exit()
+# ---- camera: the way lies in storm.py, because the simulation is checked from the same view
+def cam(f): q = np.array(storm.spline(storm.CK, f), float); return q[:3], q[3:6], q[6]
+# ---- the sea: a real water simulation (water/wave.cpp): 30 million water particles hit the moving ship
+import stormsea
+SIMDIR = a.get("sim", "") or os.environ.get("DUCKSIM", ""); SE = stormsea.StormSea(SIMDIR, cam, 30.) if a.get("cam") != "hook" else None
 SH = md.ship(); RO = pr.empty(name="Roll"); SH.parent = RO; SH.location = (-2.6, .6, -.2); move(RO, SHIPM); C = room.Room(wrap=True); BO = pr.empty(name="Box"); C.root.parent = BO; move(BO, boxm)
 # ---- the boy is thrown through the box
 MID = .72
@@ -52,22 +26,23 @@ B = boy(0.); OUT_ = dict(hR=(.80, .15, .25), hL=(.80, .15, .25), eR=(.2, -.3, -.
 brace = PO(**OUT_, tL=(.14, .05, 0), tR=(.14, -.05, 0), kn=(.4, .4), hip=(0, 0, -.06), spine=(6, 0, 0), face=FC["shock"]); st1 = PO(brace, tL=(.16, .28, .10), tR=(.10, -.22, 0), spine=(8, -10, 0), face=FC["scream"]); st2 = PO(brace, tL=(.10, -.22, 0), tR=(.16, .28, .10), spine=(8, 10, 0), face=FC["scream"])
 fl1 = PO(**UPA_, tL=(.22, .30, .34), tR=(.10, -.12, .12), kn=(.4, .3), spine=(-10, 6, 6), head=(-12, 0, 6), face=FC["scream"]); fl2 = PO(fl1, hR=(.75, .1, .30), hL=(.35, .2, .85), tL=(.06, -.14, .12), tR=(.24, .32, .36), spine=(12, -8, -6), head=(6, 0, -8)); sq = PO(hR=(.30, .40, .10), hL=(.55, .25, .45), tL=(.10, .30, .40), tR=(.04, .10, .18), gR="splay", gL="splay", mR=(0, 1, 0), mL=(0, 1, 0), fR=(.4, .3, .8), fL=(.4, .3, .8), spine=(14, 0, 0), head=(-6, 0, 10), face=FC["flinch"])
 perform(B, [(1, NF, [(1, 0, brace), (8, 6, st1), (16, 6, st2), (24, 6, st1), (33, 7, fl1), (44, 7, fl2), (55, 5, sq), (70, 6, PO(sq, face=FC["scream"])), (86, 7, fl1), (96, 7, fl2), (105, 7, fl1), (112, 4, PO(sq, face=FC["flinch"])), (128, 8, brace)], where)], seed=3.4, blinks=(), folder="cloth_s3"); fit_light(B, fill=.75); C.hammock()
-# ---- water that flies: spray blown off the crest, the burst at the hull, the box hitting the sea
-r = np.random.default_rng(4); cr = (XI[0] + 1.6, 0., WL + .2); n = 5200; t = np.sort(r.uniform(-14, HIT, n)); iv = r.integers(30, len(YS) - 12, n); fi = np.clip(t, 1, NF).astype(int) - 1; P0 = np.where(r.random((n, 1)) < .6, LIP[fi, iv], CREST[fi, iv]); back = np.where(t < 1, 1.35 * (1 - t), 0); H_ = along(YS[iv]); CR = np.c_[t, P0[:, 0] - back, P0[:, 1] + r.normal(0, .3, n), P0[:, 2] + r.normal(0, .15, n), 26 + r.normal(0, 4, n), r.normal(0, 1., n), r.uniform(-1, 5, n), r.uniform(.03, .10, n) * (.4 + .6 * H_)][H_ > .62]
-def burst(n, K, y0, y1, lag, kx, ku, ko, seed):
-    """the wave hits steel: fans of water shoot up along the hull and are carried over the ship"""
-    r = np.random.default_rng(seed); ky = r.uniform(y0, y1, K); kt = np.abs(ky + 1) * lag + r.uniform(0, 5., K); u_ = r.uniform(*ku, K) * (.80 + .25 * np.sin(ky * 1.7)); o_ = r.uniform(*ko, K); x_ = r.uniform(*kx, K); k = r.integers(0, K, n); u = r.beta(1.2, 1.25, n); wd = np.where(r.random(n) < .35, 1.5, .5); return np.c_[HIT - 2 + kt[k] + r.uniform(0, 3.5, n), np.full(n, -11.7) + r.normal(0, .5, n), ky[k] + r.normal(0, .45, n), r.uniform(-4, 1.5, n), x_[k] * (.4 + .6 * u) + r.normal(0, .7, n) * wd, o_[k] * u + r.normal(0, .8, n) * wd, u_[k] * (.15 + .85 * u) + r.normal(0, .6, n), .05 + .11 * r.beta(1., 2., n)]
-H1, H2 = burst(15000, 120, -4.4, 9., .30, (2, 12), (13, 27), (-3.5, 1.5), 21), burst(14000, 150, -4.6, 12., .30, (0, 14), (13, 30), (-5, 2), 22); water("Hull", [H1, H1[::2] * np.array([1, 1, 1, 1, .9, .9, .92, 1.])], [H2], floor=lambda x, y, f: SE.z(x, y, f) + WL, life=(1.7, 1.9), drag=.75, mist=(1500, (.9, 2.3), .34, .10), streak=1.3, fat=1.7)
-big = [CR[::3], crown(3600, FI, cr, 2.2, (2, 8), (5, 16), (.05, .12), 5, .4, 7), crown(2000, FI + 5, cr, 1.2, (1, 4), (6, 18), (.05, .12), 5, .4, 8)]; sml = [CR, crown(9000, FI, cr, 2.2, (2, 10), (4, 18), (.018, .05), 7, .4, 9), crown(4500, FI + 1, (cr[0], -1.6, cr[2]), 1.0, (3, 11), (4, 12), (.014, .04), 9, .4, 10, (math.pi * 1.1, math.pi * 1.9))]
-r = np.random.default_rng(44); n = 26000; t = np.sort(r.uniform(-10, HIT - 5, n)); iv = r.integers(24, len(YS) - 8, n); fi = np.clip(t, 1, NF).astype(int) - 1; g_ = r.random(n); P0 = LIP[fi, iv] + (CREST[fi, iv] - LIP[fi, iv]) * (g_ ** 2.2)[:, None]; P0[:, 0] -= np.where(t < 1, 1.35 * (1 - t), 0); H_ = along(YS[iv])          # the lip tears into spray: some falls off its edge, some is blown back over the crest
-LP = np.c_[t, P0[:, 0] + r.uniform(-.1, .5, n), P0[:, 1] + r.normal(0, .15, n), P0[:, 2] + r.uniform(-.35, .25, n), np.where(g_ < .55, 41 + r.normal(0, 3, n), 33 + r.normal(0, 4, n)), r.normal(0, .8, n), np.where(g_ < .55, r.uniform(-3.5, 2, n), r.uniform(1, 6.5, n)), r.uniform(.02, .075, n) * (.4 + .6 * H_)][H_ > .35]
-water("Lip", [LP[::2]], [LP[1::2]], floor=lambda x, y, f: SE.z(x, y, f) + WL, life=(.40, .62), drag=.45, stop=lambda P, f: (P[:, 0] > -10.2) & (P[:, 1] > -5.), mist=(1500, (.35, 1.0), .22, .10), streak=1.1, fat=1.3)
-water("Wave", big, sml, floor=lambda x, y, f: SE.z(x, y, f) + WL, life=(2.0, 2.4), drag=.8, mist=(1300, (.6, 1.8), .17, .08), streak=1.2, fat=1.35)
 # ---- camera
-bm = lambda f: np.array(boxm(f) @ Vector((0, 0, 1.3)))
-CK_ = [(1, (3, -33, 5.5, -21, 14, 1.5, 0)), (18, (3, -33, 5.5, -19, 6, 1.0, -2)), (36, (-1, -34, 5.0, -4.5, 0, 1.5, 4)), (58, (1, -23, 4.2, .8, 0, 1.0, 7)), (76, (4.5, -17, 2.4, 3.6, 0, -.2, 6)), (92, (9., -15.5, -1.4, 7.6, 0, -2.4, 2)), (106, (12.4, -13.6, -4.2, *(XI + (0, 0, .4)), -2)), (142, (13.6, -10.5, -4.6, XI[0] + 2.2, 0, -5.2, 1))]
-def cam(f): q = spline(CK_, f); return q[:3], q[3:6], q[6]
 if a.get("cam") == "hook":                                      # the first second of the film: the same fall from close by, pictures 74 to 108 only (--stills)
     HX = [(60, (2.15, 0)), (86, (2.05, 0)), (98, (.9, 0)), (110, (.5, 0))]; HO_ = [(60, (.1, -2.9, .45, 8)), (78, (.0, -3.3, .55, 5)), (90, (-.3, -5.0, 1.1, -3)), (99, (-.4, -6.8, 1.8, -5)), (112, (-.4, -8.0, 2.3, -2))]
     def cam(f): t_ = np.array(boxm(min(f, FI + 3)) @ Vector((float(path(HX, f)[0]), -.3, 1.15))); q = spline(HO_, f); return t_ + q[:3], t_, q[3]
-fly(cam, 30, [(HIT, .10), (FI, .16)]); rings(SE.ob, [(FI, 1.5, 6., 1.)]); sky("#A9BCC9", "#4A6B86", k=.75); sun(2.1, (.80, .88, 1.)); C.lamp(75., "#FFB765"); wrap_up(haze=.75, haze_color="#9FB3C1", start=24., depth=190.)
+# ---- everything the wave touches gets wet: darker, shining, with water running down
+def soak(objs, f0=HIT - 1, f1=HIT + 12):
+    """darkens and polishes every material once the water has been over it"""
+    done = set()
+    for o in objs:
+        for m in (o.data.materials if o.type == "MESH" else ()):
+            if m is None or m.name in done or not m.use_nodes: continue
+            done.add(m.name); nt = m.node_tree; b = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            if b is None: continue
+            L = nt.links.new; w = pr.val(nt, 0., "wet"); [(setattr(w, "default_value", v), w.keyframe_insert("default_value", frame=f)) for f, v in ((f0, 0.), (f1, 1.))]; g = nt.nodes.new("ShaderNodeNewGeometry"); s = nt.nodes.new("ShaderNodeSeparateXYZ"); L(g.outputs["Position"], s.inputs[0]); sh = nt.nodes.new("ShaderNodeCombineXYZ"); L(pr.mth(nt, "ADD", s.outputs[0], s.outputs[1]), sh.inputs[0]); t_ = pr.val(nt, 0., "run"); [(setattr(t_, "default_value", v), t_.keyframe_insert("default_value", frame=f)) for f, v in ((1, 0.), (NF, 9.))]; L(pr.mth(nt, "ADD", pr.mth(nt, "MULTIPLY", s.outputs[2], .16), t_), sh.inputs[1]); film = noise(nt, sh.outputs[0], 2.3, 4, .6); k = pr.mth(nt, "MULTIPLY", w, rng(nt, film, .30, .60, .55, 1.))
+            c0 = b.inputs["Base Color"]; src = c0.links[0].from_socket if c0.links else None
+            if src is None: q = nt.nodes.new("ShaderNodeRGB"); q.outputs[0].default_value = c0.default_value; src = q.outputs[0]
+            d = nt.nodes.new("ShaderNodeVectorMath"); d.operation = "SCALE"; L(src, d.inputs[0]); L(pr.mth(nt, "SUBTRACT", 1., pr.mth(nt, "MULTIPLY", k, .42)), d.inputs[3]); L(d.outputs[0], c0); r0 = b.inputs["Roughness"]; rs = r0.links[0].from_socket if r0.links else r0.default_value; L(pr.mth(nt, "MULTIPLY", rs, pr.mth(nt, "SUBTRACT", 1., pr.mth(nt, "MULTIPLY", k, .72))), r0)
+    lin_mats = [bpy.data.materials[n].node_tree for n in done]; [lin(nt) for nt in lin_mats]
+soak([o for o in tree(SH) + [q for q in tree(C.box.root) if "Floor" not in q.name]])
+fly(cam, 30, [(HIT, .22), (FI, .16)]); sky("#A9BCC9", "#4A6B86", k=.75); sun(2.1, (.80, .88, 1.)); C.lamp(75., "#FFB765"); wrap_up(haze=.75, haze_color="#9FB3C1", start=24., depth=190.); SE and SE.show(sc)
