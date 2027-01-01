@@ -11,6 +11,7 @@ Read this before writing a script and again before the first test picture. When 
 | "Make the script more realistic but still keep its initial plot twists" | Fix the logic, keep the twists |
 | "i want an island to be big" / "why river, let's do ocean" | Big places. The big sea, not a small river |
 | "the rival is rather weather or some nature factors rather than a human" | For survival stories nature attacks, one different way each time. He builds, it breaks, he builds better |
+| "let's make a build up where he makes his way through different stages of his self built house" | The story climbs in stages. Every stage is bigger than the last one and is built out of what went wrong before |
 | "you got stuck somewhere" / "your car flew off a bridge straight into the river" | Their favourite kind of topic: "you" are suddenly stuck in a mad place, with a twist (stuck in a container, and the cargo is rubber ducks) |
 | "when he drifts for 3 days he seems not to be exhausted at all, make the duration smaller, don't make him tired, it will ruin the end" | The time in the story fits how he looks. Shorten the time, do not make him look bad |
 | "explain what his friend is doing in the beginning, I don't quite understand" | Everybody in the picture does something a stranger understands without sound. If it needs an explanation, show it differently |
@@ -20,6 +21,7 @@ Read this before writing a script and again before the first test picture. When 
 ## 2. Picture
 | The user said | Rule |
 |---|---|
+| "analyze every detail, every shadow, light and texture ... replicate this style as close as you possibly can" | Light, shadow and colour values are measured, not guessed: `blender/STYLE-CARD.md` and [look-and-camera.md](look-and-camera.md) |
 | "learn how to make detailed textures instantly without me pointing it out to you" | Parts, seams, wear, print and layers from the first version on ([detail-and-checks.md](detail-and-checks.md), section 1) |
 | "Add more details to the ship" / "i want it to be a little bit more detailed" (shark) | Big things that stay long in the picture get the most work: the ship, the animal, the vehicle |
 | "you got a roof sitting incorrectly on the watching tower in the background, also you can add more details to the trees" | The background is checked like the front: roofs sit on their posts, nothing hovers, trees have real branches, leaves and bark |
@@ -55,7 +57,7 @@ Found by ourselves in the same video, same kind of mistake: he walked through th
 | "just keep on rendering, fixing mistakes along the way" / "send me the full video when it's done" | Once they said yes: no more questions, no extra ideas, fix what is broken, send the finished file itself |
 | "keep the ability for me to improve and fix the video details" | Every scene can be rendered and replaced alone. Say which seconds change and how long it takes |
 | "make sure my next video will be rendered on my pc, not on cloud pc" | See `CLAUDE.md`. In a cloud session, say so before any long render |
-| "give me a full video", on the phone | Short, plain English, times as a clock time, no technical words |
+| "Right now I speak to you through phone" | Short, plain English, times as a clock time, no technical words |
 
 ## 6. House settings (the duck film, the version they liked)
 | | |
