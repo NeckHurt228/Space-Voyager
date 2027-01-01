@@ -47,3 +47,10 @@ The user should never have to ask for detail or point at a wrong hand. Both list
 - At most 16 Mb/s of picture data (`-crf 17 -maxrate 16M -bufsize 16M -level 4.1`). Thousands of ducks pushed version 3 up to 64 Mb/s, more than its label (level 4.0, 25 Mb/s) allows, and the user lost the sound after second 54.
 - Make the sound track as one finished WAV first, exactly as long as the film, then encode it. `loudnorm` straight into the MP4 left a gap in the time stamps.
 - Before sending: loudness for every second to the end, no gaps between sound packets, and one real playback of the last 25 seconds.
+
+## 5. Big water (a wave that hits something)
+- A wave that is only a moving shape looks fake the moment it touches anything. For a hit, simulate the water against the moving object: `blender/ducks/water/wave.cpp` (solver), `storm.py` (motion of ship and container, settings, quick viewer), `stormsea.py` (shows the result in Blender).
+- Order of work: coarse runs first (about 80 seconds for the whole scene), look at them with `python3 storm.py look`, and only then the fine run (20 to 30 minutes) and the render.
+- The ship reacts to the water: it heaves up with the wave, rolls, and comes back. Things that float follow the simulated water level (`storm.py float`), not a number somebody typed in.
+- The wave must be higher than the thing it hits, but the hero and the container stay visible: check the slam, the slide and the landing in stills before the render.
+- Sound cues follow the picture: read the moment of contact from the simulation and put the hit there.
